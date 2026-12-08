@@ -106,7 +106,36 @@ const REELS = [
   },
 ];
 
+const landingView = document.getElementById('landing-view');
+const feedView = document.getElementById('feed-view');
 const feedEl = document.getElementById('feed');
+
+function cleanUrl() {
+  if (window.location.protocol === 'file:') return;
+  const basePath = window.location.pathname.replace(/index\.html$/i, '') || '/';
+  if (window.location.pathname !== basePath || window.location.hash || window.location.search) {
+    history.replaceState({ view: feedView.hidden ? 'landing' : 'feed' }, '', basePath);
+  }
+}
+
+function showView(view, push = true) {
+  const isFeed = view === 'feed';
+  landingView.hidden = isFeed;
+  feedView.hidden = !isFeed;
+  document.body.className = isFeed ? 'feed-page' : 'landing-page';
+  document.title = isFeed ? 'Didaskoo — Feed' : 'Didaskoo';
+
+  if (isFeed) {
+    feedEl.scrollTo({ top: 0, behavior: 'auto' });
+  } else {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  if (push && window.location.protocol !== 'file:') {
+    const basePath = window.location.pathname.replace(/index\.html$/i, '') || '/';
+    history.pushState({ view }, '', basePath);
+  }
+}
 
 function formatLikes(n) {
   return n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}K` : String(n);
@@ -159,6 +188,37 @@ function renderFeed() {
 }
 
 renderFeed();
+cleanUrl();
+
+// Smooth section scrolling without putting #about / #download / #top in the URL
+document.querySelectorAll('[data-scroll-target]').forEach((link) => {
+  link.addEventListener('click', (e) => {
+    e.preventDefault();
+    const id = link.dataset.scrollTarget;
+    if (id === 'top') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      const target = document.getElementById(id);
+      if (target) target.scrollIntoView({ behavior: 'smooth' });
+    }
+    cleanUrl();
+  });
+});
+
+// Switch between Landing and Feed while keeping URL clean at "/"
+document.querySelectorAll('[data-open-feed]').forEach((btn) => {
+  btn.addEventListener('click', () => showView('feed', true));
+});
+
+document.querySelectorAll('[data-open-landing]').forEach((btn) => {
+  btn.addEventListener('click', () => showView('landing', true));
+});
+
+// Browser Back / Forward button support while keeping URL at "/"
+window.addEventListener('popstate', (e) => {
+  const view = e.state && e.state.view === 'feed' ? 'feed' : 'landing';
+  showView(view, false);
+});
 
 // Like & Save toggles + double-click to like
 feedEl.addEventListener('click', (e) => {
@@ -196,8 +256,9 @@ feedEl.addEventListener('dblclick', (e) => {
   setTimeout(() => heart.remove(), 700);
 });
 
-// Keyboard ArrowUp / ArrowDown navigation
+// Keyboard ArrowUp / ArrowDown navigation (only active in Feed view)
 window.addEventListener('keydown', (e) => {
+  if (feedView.hidden) return;
   if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
   e.preventDefault();
   const h = feedEl.clientHeight;

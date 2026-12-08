@@ -1,4 +1,4 @@
-const REELS = [
+const DEFAULT_REELS = [
   {
     id: 'two-minute',
     topic: 'Habits · 30s',
@@ -106,9 +106,37 @@ const REELS = [
   },
 ];
 
+// Supabase initialization (safe fallback if config placeholders are still in place)
+const sbCfg = window.DIDASKOO_SUPABASE || {};
+const isSupabaseConfigured =
+  Boolean(window.supabase && sbCfg.url && sbCfg.anonKey) &&
+  !sbCfg.url.includes('YOUR_PROJECT_REF') &&
+  !sbCfg.anonKey.includes('YOUR_SUPABASE_');
+
+const sb = isSupabaseConfigured
+  ? window.supabase.createClient(sbCfg.url, sbCfg.anonKey)
+  : null;
+
 const landingView = document.getElementById('landing-view');
 const feedView = document.getElementById('feed-view');
 const feedEl = document.getElementById('feed');
+const signoutBtn = document.getElementById('signout-btn');
+
+const authModal = document.getElementById('auth-modal');
+const authTitle = document.getElementById('auth-title');
+const authForm = document.getElementById('auth-form');
+const authEmail = document.getElementById('auth-email');
+const authPassword = document.getElementById('auth-password');
+const authMessage = document.getElementById('auth-message');
+const authSubmit = document.getElementById('auth-submit');
+const authSwitch = document.getElementById('auth-switch');
+
+let reels = DEFAULT_REELS.slice();
+let currentUser = null;
+let authMode = 'signup';
+let likedIds = new Set();
+let initialLikedIds = new Set();
+let savedIds = new Set();
 
 function getCleanPath(view) {
   return view === 'feed' ? '/feed' : '/';
@@ -154,56 +182,164 @@ function formatLikes(n) {
 }
 
 function renderFeed() {
-  feedEl.innerHTML = REELS.map(
-    (reel, idx) => `
-      <section class="reel-slide" data-index="${idx}">
-        <article class="reel-card" style="background: ${reel.bg};" data-id="${reel.id}">
-          <div class="reel-top">
-            <span class="topic-badge">${reel.topic}</span>
-            <span class="slide-index">${idx + 1} / ${REELS.length}</span>
-          </div>
+  feedEl.innerHTML = reels
+    .map((reel, idx) => {
+      const isLiked = likedIds.has(reel.id);
+      const wasInit = initialLikedIds.has(reel.id);
+      const count = Math.max(0, reel.likes + (isLiked ? 1 : 0) - (wasInit ? 1 : 0));
+      const isSaved = savedIds.has(reel.id);
 
-          <div class="reel-body">
-            <span class="reel-kicker">${reel.kicker}</span>
-            <h2 class="reel-title">${reel.title}</h2>
-            <p class="reel-lead">${reel.lead}</p>
-
-            <ul class="reel-points">
-              ${reel.points
-                .map((p) => `<li><span class="point-dot"></span><span>${p}</span></li>`)
-                .join('')}
-            </ul>
-
-            <div class="reel-action-box">
-              <span class="reel-action-label">Try This Today</span>
-              <p class="reel-action-text">${reel.action}</p>
+      return `
+        <section class="reel-slide" data-index="${idx}">
+          <article class="reel-card" style="background: ${reel.bg};" data-id="${reel.id}">
+            <div class="reel-top">
+              <span class="topic-badge">${reel.topic}</span>
+              <span class="slide-index">${idx + 1} / ${reels.length}</span>
             </div>
-          </div>
 
-          <div class="reel-footer">
-            <div class="reel-actions">
-              <button type="button" class="action-btn like-btn" data-base="${reel.likes}">
-                <span class="icon">♡</span>
-                <span class="count">${formatLikes(reel.likes)}</span>
-              </button>
-              <button type="button" class="action-btn save-btn">
-                <span class="icon">☆</span>
-                <span class="label">Save</span>
-              </button>
+            <div class="reel-body">
+              <span class="reel-kicker">${reel.kicker}</span>
+              <h2 class="reel-title">${reel.title}</h2>
+              <p class="reel-lead">${reel.lead}</p>
+
+              <ul class="reel-points">
+                ${reel.points
+                  .map((p) => `<li><span class="point-dot"></span><span>${p}</span></li>`)
+                  .join('')}
+              </ul>
+
+              <div class="reel-action-box">
+                <span class="reel-action-label">Try This Today</span>
+                <p class="reel-action-text">${reel.action}</p>
+              </div>
             </div>
-            <span class="scroll-hint">${idx < REELS.length - 1 ? 'Scroll ↓' : 'Top ↑'}</span>
-          </div>
-        </article>
-      </section>
-    `
-  ).join('');
+
+            <div class="reel-footer">
+              <div class="reel-actions">
+                <button type="button" class="action-btn like-btn ${isLiked ? 'liked' : ''}" data-id="${reel.id}">
+                  <span class="icon">${isLiked ? '♥' : '♡'}</span>
+                  <span class="count">${formatLikes(count)}</span>
+                </button>
+                <button type="button" class="action-btn save-btn ${isSaved ? 'saved' : ''}" data-id="${reel.id}">
+                  <span class="icon">${isSaved ? '★' : '☆'}</span>
+                  <span class="label">${isSaved ? 'Saved' : 'Save'}</span>
+                </button>
+              </div>
+              <span class="scroll-hint">${idx < reels.length - 1 ? 'Scroll ↓' : 'Top ↑'}</span>
+            </div>
+          </article>
+        </section>
+      `;
+    })
+    .join('');
 }
 
-renderFeed();
+async function loadReelsFromSupabase() {
+  if (!sb) return;
+  const { data, error } = await sb
+    .from('reels')
+    .select('id, topic, kicker, title, lead, points, action, likes_count, gradient')
+    .order('sort_order', { ascending: true });
 
-// Initialize view from current clean route (/ or /feed) and remove any .html or #hash
-const initialView = getViewFromPath();
-showView(initialView, false);
+  if (!error && Array.isArray(data) && data.length > 0) {
+    reels = data.map((row) => {
+      const grad =
+        Array.isArray(row.gradient) && row.gradient.length >= 3
+          ? `linear-gradient(160deg, ${row.gradient[0]} 0%, ${row.gradient[1]} 52%, ${row.gradient[2]} 100%)`
+          : 'linear-gradient(160deg, #0E1842 0%, #24267A 52%, #5A1E7E 100%)';
+      return {
+        id: row.id,
+        topic: row.topic,
+        kicker: row.kicker,
+        title: row.title,
+        lead: row.lead,
+        points: Array.isArray(row.points) ? row.points : [],
+        action: row.action,
+        likes: typeof row.likes_count === 'number' ? row.likes_count : 0,
+        bg: grad,
+      };
+    });
+    renderFeed();
+  }
+}
+
+async function loadUserInteractions(userId) {
+  if (!sb || !userId) {
+    likedIds = new Set();
+    initialLikedIds = new Set();
+    savedIds = new Set();
+    renderFeed();
+    return;
+  }
+
+  const [likesRes, savesRes] = await Promise.all([
+    sb.from('reel_likes').select('reel_id').eq('user_id', userId),
+    sb.from('reel_saves').select('reel_id').eq('user_id', userId),
+  ]);
+
+  likedIds = new Set((likesRes.data || []).map((r) => r.reel_id));
+  initialLikedIds = new Set(likedIds);
+  savedIds = new Set((savesRes.data || []).map((r) => r.reel_id));
+  renderFeed();
+}
+
+function setAuthModalMode(mode) {
+  authMode = mode;
+  authTitle.textContent = mode === 'signup' ? 'Create your account' : 'Welcome back';
+  authSubmit.textContent = mode === 'signup' ? 'Create account' : 'Sign in';
+  authSwitch.textContent =
+    mode === 'signup'
+      ? 'Already have an account? Sign in'
+      : 'New to Didaskoo? Create account';
+  authPassword.autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
+  authMessage.hidden = true;
+}
+
+function openAuthModal(mode) {
+  if (currentUser) {
+    showView('feed', true);
+    return;
+  }
+  setAuthModalMode(mode);
+  authModal.hidden = false;
+  authEmail.focus();
+}
+
+function closeAuthModal() {
+  authModal.hidden = true;
+}
+
+function showAuthMsg(text, isInfo = false) {
+  authMessage.textContent = text;
+  authMessage.className = isInfo ? 'auth-message info' : 'auth-message';
+  authMessage.hidden = false;
+}
+
+function updateUserUI(user) {
+  currentUser = user;
+  if (signoutBtn) signoutBtn.hidden = !user;
+}
+
+// Initial render + route setup
+renderFeed();
+showView(getViewFromPath(), false);
+
+// Load Supabase data & session
+if (sb) {
+  loadReelsFromSupabase();
+
+  sb.auth.getSession().then(({ data }) => {
+    const user = data && data.session ? data.session.user : null;
+    updateUserUI(user);
+    if (user) loadUserInteractions(user.id);
+  });
+
+  sb.auth.onAuthStateChange((_event, session) => {
+    const user = session ? session.user : null;
+    updateUserUI(user);
+    loadUserInteractions(user ? user.id : null);
+  });
+}
 
 // Smooth section scrolling without putting #about / #download / #top in the URL
 document.querySelectorAll('[data-scroll-target]').forEach((link) => {
@@ -220,9 +356,74 @@ document.querySelectorAll('[data-scroll-target]').forEach((link) => {
   });
 });
 
-// Switch between "/" and "/feed" cleanly (no .html, no #)
+// Auth modal triggers
+document.querySelectorAll('[data-auth-open]').forEach((btn) => {
+  btn.addEventListener('click', () => openAuthModal(btn.dataset.authOpen));
+});
+
+document.querySelectorAll('[data-auth-close]').forEach((btn) => {
+  btn.addEventListener('click', closeAuthModal);
+});
+
+authModal.addEventListener('click', (e) => {
+  if (e.target === authModal) closeAuthModal();
+});
+
+authSwitch.addEventListener('click', () => {
+  setAuthModalMode(authMode === 'signup' ? 'signin' : 'signup');
+});
+
+authForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!sb) {
+    showAuthMsg('Add your Supabase URL & key in supabase-config.js, or continue without account.');
+    return;
+  }
+
+  const email = authEmail.value.trim();
+  const password = authPassword.value;
+  authSubmit.disabled = true;
+  authMessage.hidden = true;
+
+  try {
+    if (authMode === 'signup') {
+      const { data, error } = await sb.auth.signUp({ email, password });
+      if (error) {
+        showAuthMsg(error.message);
+      } else if (data.session) {
+        closeAuthModal();
+        showView('feed', true);
+      } else {
+        showAuthMsg('Account created! Check your email to confirm, then sign in.', true);
+      }
+    } else {
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        showAuthMsg(error.message);
+      } else {
+        closeAuthModal();
+        showView('feed', true);
+      }
+    }
+  } finally {
+    authSubmit.disabled = false;
+  }
+});
+
+if (signoutBtn) {
+  signoutBtn.addEventListener('click', async () => {
+    if (sb) await sb.auth.signOut();
+    updateUserUI(null);
+    showView('landing', true);
+  });
+}
+
+// Guest feed & Back to landing
 document.querySelectorAll('[data-open-feed]').forEach((btn) => {
-  btn.addEventListener('click', () => showView('feed', true));
+  btn.addEventListener('click', () => {
+    closeAuthModal();
+    showView('feed', true);
+  });
 });
 
 document.querySelectorAll('[data-open-landing]').forEach((btn) => {
@@ -235,22 +436,51 @@ window.addEventListener('popstate', (e) => {
   showView(view, false);
 });
 
-// Like & Save toggles + double-click to like
+// Like & Save toggles (synced to Supabase when signed in)
 feedEl.addEventListener('click', (e) => {
   const likeBtn = e.target.closest('.like-btn');
   if (likeBtn) {
-    const active = likeBtn.classList.toggle('liked');
-    const base = Number(likeBtn.dataset.base);
-    likeBtn.querySelector('.icon').textContent = active ? '♥' : '♡';
-    likeBtn.querySelector('.count').textContent = formatLikes(base + (active ? 1 : 0));
+    const id = likeBtn.dataset.id;
+    const shouldLike = !likedIds.has(id);
+    if (shouldLike) likedIds.add(id);
+    else likedIds.delete(id);
+
+    const reel = reels.find((r) => r.id === id);
+    const wasInit = initialLikedIds.has(id);
+    const count = Math.max(0, (reel ? reel.likes : 0) + (shouldLike ? 1 : 0) - (wasInit ? 1 : 0));
+
+    likeBtn.classList.toggle('liked', shouldLike);
+    likeBtn.querySelector('.icon').textContent = shouldLike ? '♥' : '♡';
+    likeBtn.querySelector('.count').textContent = formatLikes(count);
+
+    if (sb && currentUser) {
+      if (shouldLike) {
+        sb.from('reel_likes').upsert({ user_id: currentUser.id, reel_id: id });
+      } else {
+        sb.from('reel_likes').delete().eq('user_id', currentUser.id).eq('reel_id', id);
+      }
+    }
     return;
   }
 
   const saveBtn = e.target.closest('.save-btn');
   if (saveBtn) {
-    const active = saveBtn.classList.toggle('saved');
-    saveBtn.querySelector('.icon').textContent = active ? '★' : '☆';
-    saveBtn.querySelector('.label').textContent = active ? 'Saved' : 'Save';
+    const id = saveBtn.dataset.id;
+    const shouldSave = !savedIds.has(id);
+    if (shouldSave) savedIds.add(id);
+    else savedIds.delete(id);
+
+    saveBtn.classList.toggle('saved', shouldSave);
+    saveBtn.querySelector('.icon').textContent = shouldSave ? '★' : '☆';
+    saveBtn.querySelector('.label').textContent = shouldSave ? 'Saved' : 'Save';
+
+    if (sb && currentUser) {
+      if (shouldSave) {
+        sb.from('reel_saves').upsert({ user_id: currentUser.id, reel_id: id });
+      } else {
+        sb.from('reel_saves').delete().eq('user_id', currentUser.id).eq('reel_id', id);
+      }
+    }
   }
 });
 
@@ -273,6 +503,10 @@ feedEl.addEventListener('dblclick', (e) => {
 
 // Keyboard ArrowUp / ArrowDown navigation (only active in Feed view)
 window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !authModal.hidden) {
+    closeAuthModal();
+    return;
+  }
   if (feedView.hidden) return;
   if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
   e.preventDefault();

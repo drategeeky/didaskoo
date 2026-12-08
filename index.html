@@ -36,8 +36,8 @@
           </div>
 
           <div class="landing-actions">
-            <button type="button" class="btn btn-primary" data-open-feed>Create account</button>
-            <button type="button" class="btn btn-secondary" data-open-feed>Sign in</button>
+            <button type="button" class="btn btn-primary" data-auth-open="signup">Create account</button>
+            <button type="button" class="btn btn-secondary" data-auth-open="signin">Sign in</button>
           </div>
         </div>
       </main>
@@ -93,14 +93,58 @@
     <!-- REELS FEED VIEW -->
     <div id="feed-view" hidden>
       <header class="topbar">
+        <div class="topbar-side"></div>
         <button type="button" class="logo-wrap logo-btn" data-open-landing aria-label="Didaskoo Home">
           <img src="assets/logo.jpeg" alt="Didaskoo logo" />
         </button>
+        <div class="topbar-side topbar-right">
+          <button type="button" id="signout-btn" class="signout-btn" hidden>Sign out</button>
+        </div>
       </header>
 
       <main id="feed" class="feed" aria-label="Self-improvement reels"></main>
     </div>
 
+    <!-- AUTH MODAL -->
+    <div id="auth-modal" class="auth-backdrop" hidden>
+      <div class="auth-card" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+        <button type="button" class="auth-close" data-auth-close aria-label="Close">×</button>
+        <h2 id="auth-title" class="auth-title">Create your account</h2>
+
+        <form id="auth-form" class="auth-form">
+          <input
+            type="email"
+            id="auth-email"
+            class="auth-input"
+            placeholder="Email"
+            autocomplete="email"
+            required
+          />
+          <input
+            type="password"
+            id="auth-password"
+            class="auth-input"
+            placeholder="Password (min. 6 characters)"
+            minlength="6"
+            required
+          />
+          <p id="auth-message" class="auth-message" hidden></p>
+          <button type="submit" id="auth-submit" class="btn btn-primary auth-submit">
+            Create account
+          </button>
+        </form>
+
+        <button type="button" id="auth-switch" class="auth-link">
+          Already have an account? Sign in
+        </button>
+        <button type="button" class="auth-guest" data-open-feed>
+          Continue without account
+        </button>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
     <script src="script.js"></script>
   </body>
 </html>

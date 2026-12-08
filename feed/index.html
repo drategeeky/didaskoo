@@ -13,9 +13,9 @@
     />
     <link rel="stylesheet" href="../style.css" />
   </head>
-  <body class="feed-page">
+  <body class="landing-page">
     <!-- LANDING VIEW -->
-    <div id="landing-view" hidden>
+    <div id="landing-view">
       <header class="banner">
         <div class="banner-inner">
           <button
@@ -119,9 +119,6 @@
                 Sign in
               </button>
             </div>
-            <button type="button" class="guest-link" data-open-feed data-i18n="continueGuest">
-              Continue without account
-            </button>
           </div>
         </div>
       </main>
@@ -175,7 +172,7 @@
     </div>
 
     <!-- SHORTS FEED VIEW -->
-    <div id="feed-view">
+    <div id="feed-view" hidden>
       <header class="topbar">
         <div class="topbar-side"></div>
         <button type="button" class="logo-wrap logo-btn" data-open-landing aria-label="Didaskoo Home">
@@ -222,9 +219,6 @@
 
         <button type="button" id="auth-switch" class="auth-link">
           Already have an account? Sign in
-        </button>
-        <button type="button" class="auth-guest" data-open-feed data-i18n="continueGuest">
-          Continue without account
         </button>
       </div>
     </div>

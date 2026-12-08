@@ -8,7 +8,6 @@ const I18N = {
     navDownload: 'Download',
     createAccount: 'Create account',
     signIn: 'Sign in',
-    continueGuest: 'Continue without account',
     aboutKicker: 'About Didaskoo',
     aboutTitle: 'Scroll smarter. Grow every minute.',
     aboutText:
@@ -31,8 +30,7 @@ const I18N = {
     emailPlaceholder: 'Email',
     passwordPlaceholder: 'Password (min. 6 characters)',
     signupConfirm: 'Account created! Check your email to confirm, then sign in.',
-    configMissing:
-      'Add your Supabase URL & key in supabase-config.js, or continue without account.',
+    configMissing: 'Add your Supabase URL & key in supabase-config.js first.',
   },
   fr: {
     titleHome: 'Didaskoo',
@@ -41,7 +39,6 @@ const I18N = {
     navDownload: 'Télécharger',
     createAccount: 'Créer un compte',
     signIn: 'Se connecter',
-    continueGuest: 'Continuer sans compte',
     aboutKicker: 'À propos de Didaskoo',
     aboutTitle: 'Scrollez plus intelligemment. Progressez chaque minute.',
     aboutText:
@@ -65,8 +62,7 @@ const I18N = {
     emailPlaceholder: 'E-mail',
     passwordPlaceholder: 'Mot de passe (6 caractères min.)',
     signupConfirm: 'Compte créé ! Vérifiez votre e-mail pour confirmer, puis connectez-vous.',
-    configMissing:
-      'Ajoutez votre URL et clé Supabase dans supabase-config.js, ou continuez sans compte.',
+    configMissing: 'Ajoutez votre URL et clé Supabase dans supabase-config.js.',
   },
 };
 
@@ -634,8 +630,9 @@ function updateUserUI(user) {
   if (signoutBtn) signoutBtn.hidden = !user;
 }
 
-// Initial language + route setup
-showView(getViewFromPath(), false);
+// Initial language + route setup (feed requires an authenticated session)
+const initialRequestedView = getViewFromPath();
+showView('landing', false);
 applyLanguage(currentLang, false);
 
 // Load Supabase data & session
@@ -645,13 +642,23 @@ if (sb) {
   sb.auth.getSession().then(({ data }) => {
     const user = data && data.session ? data.session.user : null;
     updateUserUI(user);
-    if (user) loadUserInteractions(user.id);
+    if (user) {
+      loadUserInteractions(user.id);
+      if (initialRequestedView === 'feed') {
+        showView('feed', false);
+      }
+    } else if (initialRequestedView === 'feed') {
+      showView('landing', false);
+    }
   });
 
   sb.auth.onAuthStateChange((_event, session) => {
     const user = session ? session.user : null;
     updateUserUI(user);
     loadUserInteractions(user ? user.id : null);
+    if (!user && !feedView.hidden) {
+      showView('landing', false);
+    }
   });
 }
 
@@ -733,14 +740,7 @@ if (signoutBtn) {
   });
 }
 
-// Guest feed & Back to landing
-document.querySelectorAll('[data-open-feed]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    closeAuthModal();
-    showView('feed', true);
-  });
-});
-
+// Back to landing
 document.querySelectorAll('[data-open-landing]').forEach((btn) => {
   btn.addEventListener('click', () => showView('landing', true));
 });
@@ -748,6 +748,10 @@ document.querySelectorAll('[data-open-landing]').forEach((btn) => {
 // Browser Back / Forward support
 window.addEventListener('popstate', (e) => {
   const view = e.state && e.state.view ? e.state.view : getViewFromPath();
+  if (view === 'feed' && !currentUser) {
+    showView('landing', false);
+    return;
+  }
   showView(view, false);
 });
 

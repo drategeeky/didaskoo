@@ -322,6 +322,21 @@ function t(key) {
   return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
 }
 
+const LANG_META = {
+  en: { flag: '🇬🇧', code: 'EN' },
+  fr: { flag: '🇫🇷', code: 'FR' },
+};
+
+function closeLangMenus() {
+  document.querySelectorAll('[data-lang-dropdown]').forEach((dd) => {
+    dd.classList.remove('open');
+    const trigger = dd.querySelector('[data-lang-trigger]');
+    const menu = dd.querySelector('.lang-menu');
+    if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    if (menu) menu.hidden = true;
+  });
+}
+
 function applyLanguage(lang, persist = false) {
   currentLang = lang === 'fr' ? 'fr' : 'en';
   if (persist) {
@@ -341,10 +356,18 @@ function applyLanguage(lang, persist = false) {
     }
   });
 
+  const meta = LANG_META[currentLang];
+  document.querySelectorAll('[data-lang-flag]').forEach((el) => {
+    el.textContent = meta.flag;
+  });
+  document.querySelectorAll('[data-lang-code]').forEach((el) => {
+    el.textContent = meta.code;
+  });
+
   document.querySelectorAll('[data-lang-select]').forEach((btn) => {
     const active = btn.dataset.langSelect === currentLang;
     btn.classList.toggle('active', active);
-    btn.setAttribute('aria-pressed', String(active));
+    btn.setAttribute('aria-selected', String(active));
   });
 
   authEmail.placeholder = t('emailPlaceholder');
@@ -377,10 +400,34 @@ if (menuToggle && mobileMenu) {
   });
 }
 
-document.querySelectorAll('[data-lang-select]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    applyLanguage(btn.dataset.langSelect, true);
+document.querySelectorAll('[data-lang-trigger]').forEach((trigger) => {
+  trigger.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const dd = trigger.closest('[data-lang-dropdown]');
+    const menu = dd.querySelector('.lang-menu');
+    const willOpen = menu.hidden;
+    closeLangMenus();
+    closeMobileMenu();
+    if (willOpen) {
+      dd.classList.add('open');
+      menu.hidden = false;
+      trigger.setAttribute('aria-expanded', 'true');
+    }
   });
+});
+
+document.querySelectorAll('[data-lang-select]').forEach((btn) => {
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    applyLanguage(btn.dataset.langSelect, true);
+    closeLangMenus();
+  });
+});
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('[data-lang-dropdown]')) {
+    closeLangMenus();
+  }
 });
 
 function getCleanPath(view) {
@@ -757,6 +804,7 @@ feedEl.addEventListener('dblclick', (e) => {
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     closeMobileMenu();
+    closeLangMenus();
     if (!authModal.hidden) {
       closeAuthModal();
       return;

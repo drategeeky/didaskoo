@@ -41,9 +41,37 @@
               <a href="/" class="banner-link" data-scroll-target="download" data-i18n="navDownload">Download</a>
             </nav>
 
-            <div class="lang-switch" role="group" aria-label="Language">
-              <button type="button" class="lang-btn" data-lang-select="en">EN</button>
-              <button type="button" class="lang-btn" data-lang-select="fr">FR</button>
+            <div class="lang-dropdown" data-lang-dropdown>
+              <button
+                type="button"
+                class="lang-trigger"
+                data-lang-trigger
+                aria-haspopup="listbox"
+                aria-expanded="false"
+                aria-label="Select language"
+              >
+                <span class="lang-flag" data-lang-flag>🇬🇧</span>
+                <span class="lang-code" data-lang-code>EN</span>
+                <svg class="lang-chevron" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                  <path
+                    d="M2.5 4.5 6 8l3.5-3.5"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </button>
+              <div class="lang-menu" role="listbox" hidden>
+                <button type="button" class="lang-option" role="option" data-lang-select="en">
+                  <span class="lang-flag">🇬🇧</span>
+                  <span>English</span>
+                </button>
+                <button type="button" class="lang-option" role="option" data-lang-select="fr">
+                  <span class="lang-flag">🇫🇷</span>
+                  <span>Français</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -128,9 +156,37 @@
     <div id="feed-view" hidden>
       <header class="topbar">
         <div class="topbar-side">
-          <div class="lang-switch lang-switch-compact" role="group" aria-label="Language">
-            <button type="button" class="lang-btn" data-lang-select="en">EN</button>
-            <button type="button" class="lang-btn" data-lang-select="fr">FR</button>
+          <div class="lang-dropdown lang-dropdown-left" data-lang-dropdown>
+            <button
+              type="button"
+              class="lang-trigger lang-trigger-compact"
+              data-lang-trigger
+              aria-haspopup="listbox"
+              aria-expanded="false"
+              aria-label="Select language"
+            >
+              <span class="lang-flag" data-lang-flag>🇬🇧</span>
+              <span class="lang-code" data-lang-code>EN</span>
+              <svg class="lang-chevron" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                <path
+                  d="M2.5 4.5 6 8l3.5-3.5"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+            <div class="lang-menu" role="listbox" hidden>
+              <button type="button" class="lang-option" role="option" data-lang-select="en">
+                <span class="lang-flag">🇬🇧</span>
+                <span>English</span>
+              </button>
+              <button type="button" class="lang-option" role="option" data-lang-select="fr">
+                <span class="lang-flag">🇫🇷</span>
+                <span>Français</span>
+              </button>
+            </div>
           </div>
         </div>
         <button type="button" class="logo-wrap logo-btn" data-open-landing aria-label="Didaskoo Home">

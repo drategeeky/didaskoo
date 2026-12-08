@@ -110,11 +110,26 @@ const landingView = document.getElementById('landing-view');
 const feedView = document.getElementById('feed-view');
 const feedEl = document.getElementById('feed');
 
-function cleanUrl() {
+function getCleanPath(view) {
+  return view === 'feed' ? '/feed' : '/';
+}
+
+function getViewFromPath() {
+  const path = window.location.pathname.replace(/index\.html$/i, '').replace(/\/+$/, '');
+  return path.endsWith('/feed') ? 'feed' : 'landing';
+}
+
+function updateUrl(view, push) {
   if (window.location.protocol === 'file:') return;
-  const basePath = window.location.pathname.replace(/index\.html$/i, '') || '/';
-  if (window.location.pathname !== basePath || window.location.hash || window.location.search) {
-    history.replaceState({ view: feedView.hidden ? 'landing' : 'feed' }, '', basePath);
+  const target = getCleanPath(view);
+  if (push) {
+    if (window.location.pathname !== target || window.location.hash || window.location.search) {
+      history.pushState({ view }, '', target);
+    }
+  } else {
+    if (window.location.pathname !== target || window.location.hash || window.location.search) {
+      history.replaceState({ view }, '', target);
+    }
   }
 }
 
@@ -131,10 +146,7 @@ function showView(view, push = true) {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
-  if (push && window.location.protocol !== 'file:') {
-    const basePath = window.location.pathname.replace(/index\.html$/i, '') || '/';
-    history.pushState({ view }, '', basePath);
-  }
+  updateUrl(view, push);
 }
 
 function formatLikes(n) {
@@ -188,7 +200,10 @@ function renderFeed() {
 }
 
 renderFeed();
-cleanUrl();
+
+// Initialize view from current clean route (/ or /feed) and remove any .html or #hash
+const initialView = getViewFromPath();
+showView(initialView, false);
 
 // Smooth section scrolling without putting #about / #download / #top in the URL
 document.querySelectorAll('[data-scroll-target]').forEach((link) => {
@@ -201,11 +216,11 @@ document.querySelectorAll('[data-scroll-target]').forEach((link) => {
       const target = document.getElementById(id);
       if (target) target.scrollIntoView({ behavior: 'smooth' });
     }
-    cleanUrl();
+    updateUrl('landing', false);
   });
 });
 
-// Switch between Landing and Feed while keeping URL clean at "/"
+// Switch between "/" and "/feed" cleanly (no .html, no #)
 document.querySelectorAll('[data-open-feed]').forEach((btn) => {
   btn.addEventListener('click', () => showView('feed', true));
 });
@@ -214,9 +229,9 @@ document.querySelectorAll('[data-open-landing]').forEach((btn) => {
   btn.addEventListener('click', () => showView('landing', true));
 });
 
-// Browser Back / Forward button support while keeping URL at "/"
+// Browser Back / Forward support
 window.addEventListener('popstate', (e) => {
-  const view = e.state && e.state.view === 'feed' ? 'feed' : 'landing';
+  const view = e.state && e.state.view ? e.state.view : getViewFromPath();
   showView(view, false);
 });
 

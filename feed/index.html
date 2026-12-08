@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Didaskoo — Feed</title>
+    <link rel="icon" type="image/png" href="../assets/favicon.png?v=2" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../style.css" />
+  </head>
+  <body class="feed-page">
+    <!-- LANDING VIEW -->
+    <div id="landing-view" hidden>
+      <header class="banner">
+        <div class="banner-inner">
+          <a href="/" class="banner-icon" data-scroll-target="top" aria-label="Didaskoo Home">
+            <img src="../assets/icon-glasses.png" alt="Didaskoo icon" />
+          </a>
+
+          <nav class="banner-nav" aria-label="Main sections">
+            <a href="/" class="banner-link" data-scroll-target="about">About</a>
+            <a href="/" class="banner-link" data-scroll-target="download">Download</a>
+          </nav>
+        </div>
+      </header>
+
+      <main id="top" class="landing-hero">
+        <div class="landing-center">
+          <div class="hero-logo" aria-label="Didaskoo">
+            <img src="../assets/logo.jpeg" alt="Didaskoo logo" />
+          </div>
+
+          <div class="landing-actions">
+            <button type="button" class="btn btn-primary" data-open-feed>Create account</button>
+            <button type="button" class="btn btn-secondary" data-open-feed>Sign in</button>
+          </div>
+        </div>
+      </main>
+
+      <section id="about" class="info-section">
+        <div class="info-inner">
+          <span class="info-kicker">About Didaskoo</span>
+          <h2 class="info-title">Scroll smarter. Grow every minute.</h2>
+          <p class="info-text">
+            Didaskoo turns daily scrolling into bite-sized self-improvement—short, instructive reels
+            on focus, habits, mindset, and communication designed to teach something useful in under
+            a minute.
+          </p>
+        </div>
+      </section>
+
+      <section id="download" class="info-section info-section-alt">
+        <div class="info-inner">
+          <span class="info-kicker">Download</span>
+          <h2 class="info-title">Take Didaskoo everywhere.</h2>
+          <p class="info-text">
+            Get Didaskoo on your phone and turn spare minutes into daily growth.
+          </p>
+          <div class="store-buttons">
+            <button type="button" class="store-btn" aria-label="Download on the App Store">
+              <svg class="store-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path
+                  d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.67-.81 1.12-1.94 1-3.07-.96.04-2.13.64-2.82 1.45-.61.71-1.15 1.86-1 2.97 1.07.08 2.16-.54 2.82-1.35z"
+                />
+              </svg>
+              <span class="store-copy">
+                <span class="store-sub">Download on the</span>
+                <span class="store-name">App Store</span>
+              </span>
+            </button>
+
+            <button type="button" class="store-btn" aria-label="Get it on Google Play">
+              <svg class="store-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path
+                  d="M3.609 1.814 13.792 12 3.61 22.186a1.96 1.96 0 0 1-.61-1.43V3.244c0-.55.224-1.05.609-1.43zm10.89 10.893 2.302 2.302-10.937 6.333 8.635-8.635zm3.199-3.199 2.807 1.626a1 1 0 0 1 0 1.732l-2.807 1.626L15.206 12l2.492-2.492zM5.864 2.658l10.937 6.333-2.302 2.302-8.635-8.635z"
+                />
+              </svg>
+              <span class="store-copy">
+                <span class="store-sub">Get it on</span>
+                <span class="store-name">Google Play</span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- REELS FEED VIEW -->
+    <div id="feed-view">
+      <header class="topbar">
+        <button type="button" class="logo-wrap logo-btn" data-open-landing aria-label="Didaskoo Home">
+          <img src="../assets/logo.jpeg" alt="Didaskoo logo" />
+        </button>
+      </header>
+
+      <main id="feed" class="feed" aria-label="Self-improvement reels"></main>
+    </div>
+
+    <script src="../script.js"></script>
+  </body>
+</html>

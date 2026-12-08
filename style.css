@@ -271,6 +271,15 @@ body.landing-page {
   pointer-events: none;
 }
 
+.landing-cta-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  max-width: 420px;
+}
+
 .landing-actions {
   display: flex;
   flex-direction: row;
@@ -278,7 +287,22 @@ body.landing-page {
   justify-content: center;
   gap: 16px;
   width: 100%;
-  max-width: 420px;
+}
+
+.guest-link {
+  border: none;
+  background: transparent;
+  padding: 6px 12px;
+  font-family: var(--font-heading);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.16s ease;
+}
+
+.guest-link:hover {
+  color: var(--violet);
 }
 
 .btn {

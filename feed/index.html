@@ -35,15 +35,22 @@
             <img src="../assets/icon-glasses.png" alt="Didaskoo icon" />
           </a>
 
-          <nav class="banner-nav" aria-label="Main sections">
-            <a href="/" class="banner-link" data-scroll-target="about">About</a>
-            <a href="/" class="banner-link" data-scroll-target="download">Download</a>
-          </nav>
+          <div class="banner-right">
+            <nav class="banner-nav" aria-label="Main sections">
+              <a href="/" class="banner-link" data-scroll-target="about" data-i18n="navAbout">About</a>
+              <a href="/" class="banner-link" data-scroll-target="download" data-i18n="navDownload">Download</a>
+            </nav>
+
+            <div class="lang-switch" role="group" aria-label="Language">
+              <button type="button" class="lang-btn" data-lang-select="en">EN</button>
+              <button type="button" class="lang-btn" data-lang-select="fr">FR</button>
+            </div>
+          </div>
         </div>
 
         <nav id="mobile-menu" class="mobile-menu" aria-label="Mobile sections" hidden>
-          <a href="/" class="mobile-menu-link" data-scroll-target="about">About</a>
-          <a href="/" class="mobile-menu-link" data-scroll-target="download">Download</a>
+          <a href="/" class="mobile-menu-link" data-scroll-target="about" data-i18n="navAbout">About</a>
+          <a href="/" class="mobile-menu-link" data-scroll-target="download" data-i18n="navDownload">Download</a>
         </nav>
       </header>
 
@@ -55,31 +62,37 @@
 
           <div class="landing-cta-group">
             <div class="landing-actions">
-              <button type="button" class="btn btn-primary" data-auth-open="signup">Create account</button>
-              <button type="button" class="btn btn-secondary" data-auth-open="signin">Sign in</button>
+              <button type="button" class="btn btn-primary" data-auth-open="signup" data-i18n="createAccount">
+                Create account
+              </button>
+              <button type="button" class="btn btn-secondary" data-auth-open="signin" data-i18n="signIn">
+                Sign in
+              </button>
             </div>
-            <button type="button" class="guest-link" data-open-feed>Continue without account</button>
+            <button type="button" class="guest-link" data-open-feed data-i18n="continueGuest">
+              Continue without account
+            </button>
           </div>
         </div>
       </main>
 
       <section id="about" class="info-section">
         <div class="info-inner">
-          <span class="info-kicker">About Didaskoo</span>
-          <h2 class="info-title">Scroll smarter. Grow every minute.</h2>
-          <p class="info-text">
-            Didaskoo turns daily scrolling into daily growth—bite-sized, instructive shorts
-            on focus, habits, mindset, and communication designed to teach something useful in under
-            a minute.
+          <span class="info-kicker" data-i18n="aboutKicker">About Didaskoo</span>
+          <h2 class="info-title" data-i18n="aboutTitle">Scroll smarter. Grow every minute.</h2>
+          <p class="info-text" data-i18n="aboutText">
+            Didaskoo turns daily scrolling into daily growth—bite-sized, instructive shorts on
+            focus, habits, mindset, and communication designed to teach something useful in under a
+            minute.
           </p>
         </div>
       </section>
 
       <section id="download" class="info-section info-section-alt">
         <div class="info-inner">
-          <span class="info-kicker">Download</span>
-          <h2 class="info-title">Take Didaskoo everywhere.</h2>
-          <p class="info-text">
+          <span class="info-kicker" data-i18n="downloadKicker">Download</span>
+          <h2 class="info-title" data-i18n="downloadTitle">Take Didaskoo everywhere.</h2>
+          <p class="info-text" data-i18n="downloadText">
             Get Didaskoo on your phone and turn spare minutes into daily growth.
           </p>
           <div class="store-buttons">
@@ -90,7 +103,7 @@
                 />
               </svg>
               <span class="store-copy">
-                <span class="store-sub">Download on the</span>
+                <span class="store-sub" data-i18n="iosSub">Download on the</span>
                 <span class="store-name">App Store</span>
               </span>
             </button>
@@ -102,7 +115,7 @@
                 />
               </svg>
               <span class="store-copy">
-                <span class="store-sub">Get it on</span>
+                <span class="store-sub" data-i18n="androidSub">Get it on</span>
                 <span class="store-name">Google Play</span>
               </span>
             </button>
@@ -114,12 +127,19 @@
     <!-- SHORTS FEED VIEW -->
     <div id="feed-view">
       <header class="topbar">
-        <div class="topbar-side"></div>
+        <div class="topbar-side">
+          <div class="lang-switch lang-switch-compact" role="group" aria-label="Language">
+            <button type="button" class="lang-btn" data-lang-select="en">EN</button>
+            <button type="button" class="lang-btn" data-lang-select="fr">FR</button>
+          </div>
+        </div>
         <button type="button" class="logo-wrap logo-btn" data-open-landing aria-label="Didaskoo Home">
           <img src="../assets/logo.jpeg" alt="Didaskoo logo" />
         </button>
         <div class="topbar-side topbar-right">
-          <button type="button" id="signout-btn" class="signout-btn" hidden>Sign out</button>
+          <button type="button" id="signout-btn" class="signout-btn" data-i18n="signOut" hidden>
+            Sign out
+          </button>
         </div>
       </header>
 
@@ -158,7 +178,7 @@
         <button type="button" id="auth-switch" class="auth-link">
           Already have an account? Sign in
         </button>
-        <button type="button" class="auth-guest" data-open-feed>
+        <button type="button" class="auth-guest" data-open-feed data-i18n="continueGuest">
           Continue without account
         </button>
       </div>

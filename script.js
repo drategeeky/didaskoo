@@ -1,4 +1,165 @@
-const DEFAULT_REELS = [
+const LANG_STORAGE_KEY = 'didaskoo_lang';
+
+const I18N = {
+  en: {
+    titleHome: 'Didaskoo',
+    titleFeed: 'Didaskoo — Shorts',
+    navAbout: 'About',
+    navDownload: 'Download',
+    createAccount: 'Create account',
+    signIn: 'Sign in',
+    continueGuest: 'Continue without account',
+    aboutKicker: 'About Didaskoo',
+    aboutTitle: 'Scroll smarter. Grow every minute.',
+    aboutText:
+      'Didaskoo turns daily scrolling into daily growth—bite-sized, instructive shorts on focus, habits, mindset, and communication designed to teach something useful in under a minute.',
+    downloadKicker: 'Download',
+    downloadTitle: 'Take Didaskoo everywhere.',
+    downloadText: 'Get Didaskoo on your phone and turn spare minutes into daily growth.',
+    iosSub: 'Download on the',
+    androidSub: 'Get it on',
+    signOut: 'Sign out',
+    tryToday: 'Try This Today',
+    save: 'Save',
+    saved: 'Saved',
+    scrollHint: 'Scroll ↓',
+    topHint: 'Top ↑',
+    authTitleSignup: 'Create your account',
+    authTitleSignin: 'Welcome back',
+    authSwitchToSignin: 'Already have an account? Sign in',
+    authSwitchToSignup: 'New to Didaskoo? Create account',
+    emailPlaceholder: 'Email',
+    passwordPlaceholder: 'Password (min. 6 characters)',
+    signupConfirm: 'Account created! Check your email to confirm, then sign in.',
+    configMissing:
+      'Add your Supabase URL & key in supabase-config.js, or continue without account.',
+  },
+  fr: {
+    titleHome: 'Didaskoo',
+    titleFeed: 'Didaskoo — Shorts',
+    navAbout: 'À propos',
+    navDownload: 'Télécharger',
+    createAccount: 'Créer un compte',
+    signIn: 'Se connecter',
+    continueGuest: 'Continuer sans compte',
+    aboutKicker: 'À propos de Didaskoo',
+    aboutTitle: 'Scrollez plus intelligemment. Progressez chaque minute.',
+    aboutText:
+      'Didaskoo transforme le scroll quotidien en progression—des shorts courts et instructifs sur la concentration, les habitudes, l’état d’esprit et la communication pour apprendre quelque chose d’utile en moins d’une minute.',
+    downloadKicker: 'Télécharger',
+    downloadTitle: 'Emmenez Didaskoo partout.',
+    downloadText:
+      'Installez Didaskoo sur votre téléphone et transformez chaque minute libre en progrès quotidien.',
+    iosSub: 'Télécharger dans l’',
+    androidSub: 'Disponible sur',
+    signOut: 'Déconnexion',
+    tryToday: 'À essayer aujourd’hui',
+    save: 'Enregistrer',
+    saved: 'Enregistré',
+    scrollHint: 'Glisser ↓',
+    topHint: 'Haut ↑',
+    authTitleSignup: 'Créez votre compte',
+    authTitleSignin: 'Bon retour',
+    authSwitchToSignin: 'Déjà un compte ? Se connecter',
+    authSwitchToSignup: 'Nouveau sur Didaskoo ? Créer un compte',
+    emailPlaceholder: 'E-mail',
+    passwordPlaceholder: 'Mot de passe (6 caractères min.)',
+    signupConfirm: 'Compte créé ! Vérifiez votre e-mail pour confirmer, puis connectez-vous.',
+    configMissing:
+      'Ajoutez votre URL et clé Supabase dans supabase-config.js, ou continuez sans compte.',
+  },
+};
+
+const FR_SHORTS_TRANSLATIONS = {
+  'two-minute': {
+    topic: 'Habitudes · 30s',
+    kicker: 'VAINCRE LA PROCRASTINATION',
+    title: 'Réduisez n’importe quelle tâche à une porte de 2 minutes.',
+    lead: 'Vous ne détestez pas la tâche—votre cerveau résiste surtout à la friction du démarrage.',
+    points: [
+      '« Lire 30 pages » devient « Lire 1 paragraphe ».',
+      '« Courir 5 km » devient « Mettre ses chaussures de sport ».',
+      'Une fois les 2 minutes passées, l’élan prend le relais naturellement.',
+    ],
+    action:
+      'Choisissez une tâche que vous repoussez maintenant et faites juste 2 minutes—avec le droit de vous arrêter.',
+  },
+  sigh: {
+    topic: 'Énergie · 20s',
+    kicker: 'CALME INSTANTANÉ',
+    title: 'Faites baisser le stress en 20 secondes avec le soupir physiologique.',
+    lead: 'Quand l’anxiété monte, utilisez vos poumons comme un frein direct sur votre système nerveux.',
+    points: [
+      'Prenez une grande inspiration par le nez.',
+      'Ajoutez une deuxième petite inspiration courte tout en haut.',
+      'Relâchez par une longue expiration lente par la bouche.',
+    ],
+    action: 'Faites 2 cycles maintenant et sentez vos épaules se relâcher.',
+  },
+  feynman: {
+    topic: 'Apprentissage · 35s',
+    kicker: 'APPRENDRE 2× PLUS VITE',
+    title: 'Maîtrisez n’importe quel sujet avec la boucle de Feynman.',
+    lead: 'Surligner donne l’illusion d’apprendre ; expliquer révèle ce que vous comprenez vraiment.',
+    points: [
+      'Expliquez le concept à voix haute comme à un enfant de 12 ans.',
+      'Repérez le moment exact où vous bloquez ou utilisez du jargon—c’est votre lacune.',
+      'Révisez uniquement ce point, puis inventez une analogie simple.',
+    ],
+    action: 'Fermez vos notes après votre prochain article et résumez-le en 3 phrases simples.',
+  },
+  ultradian: {
+    topic: 'Focus · 35s',
+    kicker: 'TRAVAIL PROFOND',
+    title: 'Suivez des vagues de 90 minutes au lieu de forcer toute la journée.',
+    lead: 'Votre vigilance atteint naturellement un pic pendant ~90 minutes avant d’avoir besoin d’une vraie pause.',
+    points: [
+      'Engagez-vous sur un bloc monotâche (75–90 min), téléphone hors de vue.',
+      'Enchaînez avec 15 minutes de vraie pause sans écran (marche, eau, lumière du jour).',
+      'Deux blocs profonds valent mieux que huit heures de multitâche fragmenté.',
+    ],
+    action: 'Protégez vos 90 premières minutes demain matin pour votre priorité n°1.',
+  },
+  'mirror-label': {
+    topic: 'Communication · 30s',
+    kicker: 'EMPATHIE INSTANTANÉE',
+    title: 'Reflétez et nommez l’émotion avant de donner un conseil.',
+    lead: 'La plupart des gens attendent leur tour pour résoudre au lieu d’écouter pour comprendre.',
+    points: [
+      'Effet miroir : répétez doucement les 1 à 3 derniers mots clés, puis faites une pause.',
+      'Étiquetage : nommez l’émotion avec « On dirait que... ».',
+      'Attendez que l’autre se sente compris avant de proposer une solution.',
+    ],
+    action:
+      'Utilisez « On dirait que... » une fois dans une conversation aujourd’hui avant tout conseil.',
+  },
+  compound: {
+    topic: 'État d’esprit · 30s',
+    kicker: 'EFFET CUMULÉ',
+    title: '1 % de mieux par jour semble invisible—jusqu’à atteindre 37×.',
+    lead: 'Un glaçon à -2 °C ou -1 °C semble immobile jusqu’à 0 °C où tout fond d’un coup.',
+    points: [
+      'Vos efforts du début ne sont pas perdus—ils s’accumulent.',
+      'Chaque répétition est un vote pour la personne que vous devenez.',
+      'Règle d’or de la régularité : ne manquez jamais deux fois de suite.',
+    ],
+    action: 'Gardez une bonne habitude « invisible » active pendant 7 jours sans interruption.',
+  },
+  'habit-stack': {
+    topic: 'Habitudes · 25s',
+    kicker: 'ZÉRO VOLONTÉ',
+    title: 'Ancrez vos nouvelles habitudes sur des routines déjà automatiques.',
+    lead: 'Les plans vagues disparaissent dès mercredi. Greffez-vous sur des gestes que vous faites déjà.',
+    points: [
+      'Formule : « Après avoir [HABITUDE ACTUELLE], je vais [MICRO-HABITUDE] ».',
+      'Après avoir versé mon café → j’écris ma priorité n°1.',
+      'Après avoir branché mon téléphone le soir → je lis 2 pages.',
+    ],
+    action: 'Complétez votre propre phrase d’ancrage maintenant et testez-la aujourd’hui.',
+  },
+};
+
+const DEFAULT_SHORTS = [
   {
     id: 'two-minute',
     topic: 'Habits · 30s',
@@ -106,6 +267,23 @@ const DEFAULT_REELS = [
   },
 ];
 
+function detectInitialLang() {
+  try {
+    const saved = localStorage.getItem(LANG_STORAGE_KEY);
+    if (saved === 'fr' || saved === 'en') return saved;
+  } catch {
+    // ignore storage access issues
+  }
+  const browserLangs =
+    Array.isArray(navigator.languages) && navigator.languages.length > 0
+      ? navigator.languages
+      : [navigator.language || 'en'];
+  const first = String(browserLangs[0] || 'en').toLowerCase();
+  return first.startsWith('fr') ? 'fr' : 'en';
+}
+
+let currentLang = detectInitialLang();
+
 // Supabase initialization (safe fallback if config placeholders are still in place)
 const sbCfg = window.DIDASKOO_SUPABASE || {};
 const isSupabaseConfigured =
@@ -123,6 +301,58 @@ const feedEl = document.getElementById('feed');
 const signoutBtn = document.getElementById('signout-btn');
 const menuToggle = document.getElementById('menu-toggle');
 const mobileMenu = document.getElementById('mobile-menu');
+
+const authModal = document.getElementById('auth-modal');
+const authTitle = document.getElementById('auth-title');
+const authForm = document.getElementById('auth-form');
+const authEmail = document.getElementById('auth-email');
+const authPassword = document.getElementById('auth-password');
+const authMessage = document.getElementById('auth-message');
+const authSubmit = document.getElementById('auth-submit');
+const authSwitch = document.getElementById('auth-switch');
+
+let shorts = DEFAULT_SHORTS.slice();
+let currentUser = null;
+let authMode = 'signup';
+let likedIds = new Set();
+let initialLikedIds = new Set();
+let savedIds = new Set();
+
+function t(key) {
+  return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
+}
+
+function applyLanguage(lang, persist = false) {
+  currentLang = lang === 'fr' ? 'fr' : 'en';
+  if (persist) {
+    try {
+      localStorage.setItem(LANG_STORAGE_KEY, currentLang);
+    } catch {
+      // ignore storage issues
+    }
+  }
+
+  document.documentElement.lang = currentLang;
+
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const key = el.dataset.i18n;
+    if (I18N[currentLang][key]) {
+      el.textContent = I18N[currentLang][key];
+    }
+  });
+
+  document.querySelectorAll('[data-lang-select]').forEach((btn) => {
+    const active = btn.dataset.langSelect === currentLang;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+
+  authEmail.placeholder = t('emailPlaceholder');
+  authPassword.placeholder = t('passwordPlaceholder');
+  setAuthModalMode(authMode);
+  document.title = feedView.hidden ? t('titleHome') : t('titleFeed');
+  renderFeed();
+}
 
 function closeMobileMenu() {
   if (!mobileMenu || !menuToggle) return;
@@ -147,21 +377,11 @@ if (menuToggle && mobileMenu) {
   });
 }
 
-const authModal = document.getElementById('auth-modal');
-const authTitle = document.getElementById('auth-title');
-const authForm = document.getElementById('auth-form');
-const authEmail = document.getElementById('auth-email');
-const authPassword = document.getElementById('auth-password');
-const authMessage = document.getElementById('auth-message');
-const authSubmit = document.getElementById('auth-submit');
-const authSwitch = document.getElementById('auth-switch');
-
-let reels = DEFAULT_REELS.slice();
-let currentUser = null;
-let authMode = 'signup';
-let likedIds = new Set();
-let initialLikedIds = new Set();
-let savedIds = new Set();
+document.querySelectorAll('[data-lang-select]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    applyLanguage(btn.dataset.langSelect, true);
+  });
+});
 
 function getCleanPath(view) {
   return view === 'feed' ? '/feed' : '/';
@@ -191,7 +411,7 @@ function showView(view, push = true) {
   landingView.hidden = isFeed;
   feedView.hidden = !isFeed;
   document.body.className = isFeed ? 'feed-page' : 'landing-page';
-  document.title = isFeed ? 'Didaskoo — Feed' : 'Didaskoo';
+  document.title = isFeed ? t('titleFeed') : t('titleHome');
 
   if (isFeed) {
     feedEl.scrollTo({ top: 0, behavior: 'auto' });
@@ -206,51 +426,59 @@ function formatLikes(n) {
   return n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}K` : String(n);
 }
 
+function getLocalizedShort(item) {
+  if (currentLang === 'fr' && FR_SHORTS_TRANSLATIONS[item.id]) {
+    return { ...item, ...FR_SHORTS_TRANSLATIONS[item.id] };
+  }
+  return item;
+}
+
 function renderFeed() {
-  feedEl.innerHTML = reels
-    .map((reel, idx) => {
-      const isLiked = likedIds.has(reel.id);
-      const wasInit = initialLikedIds.has(reel.id);
-      const count = Math.max(0, reel.likes + (isLiked ? 1 : 0) - (wasInit ? 1 : 0));
-      const isSaved = savedIds.has(reel.id);
+  feedEl.innerHTML = shorts
+    .map((rawItem, idx) => {
+      const item = getLocalizedShort(rawItem);
+      const isLiked = likedIds.has(item.id);
+      const wasInit = initialLikedIds.has(item.id);
+      const count = Math.max(0, item.likes + (isLiked ? 1 : 0) - (wasInit ? 1 : 0));
+      const isSaved = savedIds.has(item.id);
 
       return `
         <section class="reel-slide" data-index="${idx}">
-          <article class="reel-card" style="background: ${reel.bg};" data-id="${reel.id}">
+          <article class="reel-card" style="background: ${item.bg};" data-id="${item.id}">
             <div class="reel-top">
-              <span class="topic-badge">${reel.topic}</span>
-              <span class="slide-index">${idx + 1} / ${reels.length}</span>
+              <span class="topic-badge">${item.topic}</span>
+              <span class="slide-index">${idx + 1} / ${shorts.length}</span>
             </div>
 
             <div class="reel-body">
-              <span class="reel-kicker">${reel.kicker}</span>
-              <h2 class="reel-title">${reel.title}</h2>
-              <p class="reel-lead">${reel.lead}</p>
+              <span class="reel-kicker">${item.kicker}</span>
+              <h2 class="reel-title">${item.title}</h2>
+              <p class="reel-lead">${item.lead}</p>
 
               <ul class="reel-points">
-                ${reel.points
+                ${item.points
                   .map((p) => `<li><span class="point-dot"></span><span>${p}</span></li>`)
                   .join('')}
               </ul>
 
               <div class="reel-action-box">
-                <span class="reel-action-label">Try This Today</span>
-                <p class="reel-action-text">${reel.action}</p>
+                <span class="reel-action-label">${t('tryToday')}</span>
+                <p class="reel-action-text">${item.action}</p>
               </div>
             </div>
 
             <div class="reel-footer">
               <div class="reel-actions">
-                <button type="button" class="action-btn like-btn ${isLiked ? 'liked' : ''}" data-id="${reel.id}">
+                <button type="button" class="action-btn like-btn ${isLiked ? 'liked' : ''}" data-id="${item.id}">
                   <span class="icon">${isLiked ? '♥' : '♡'}</span>
                   <span class="count">${formatLikes(count)}</span>
                 </button>
-                <button type="button" class="action-btn save-btn ${isSaved ? 'saved' : ''}" data-id="${reel.id}">
+                <button type="button" class="action-btn save-btn ${isSaved ? 'saved' : ''}" data-id="${item.id}">
                   <span class="icon">${isSaved ? '★' : '☆'}</span>
-                  <span class="label">${isSaved ? 'Saved' : 'Save'}</span>
+                  <span class="label">${isSaved ? t('saved') : t('save')}</span>
                 </button>
               </div>
-              <span class="scroll-hint">${idx < reels.length - 1 ? 'Scroll ↓' : 'Top ↑'}</span>
+              <span class="scroll-hint">${idx < shorts.length - 1 ? t('scrollHint') : t('topHint')}</span>
             </div>
           </article>
         </section>
@@ -259,7 +487,7 @@ function renderFeed() {
     .join('');
 }
 
-async function loadReelsFromSupabase() {
+async function loadShortsFromSupabase() {
   if (!sb) return;
   const { data, error } = await sb
     .from('reels')
@@ -267,7 +495,7 @@ async function loadReelsFromSupabase() {
     .order('sort_order', { ascending: true });
 
   if (!error && Array.isArray(data) && data.length > 0) {
-    reels = data.map((row) => {
+    shorts = data.map((row) => {
       const grad =
         Array.isArray(row.gradient) && row.gradient.length >= 3
           ? `linear-gradient(160deg, ${row.gradient[0]} 0%, ${row.gradient[1]} 52%, ${row.gradient[2]} 100%)`
@@ -310,12 +538,10 @@ async function loadUserInteractions(userId) {
 
 function setAuthModalMode(mode) {
   authMode = mode;
-  authTitle.textContent = mode === 'signup' ? 'Create your account' : 'Welcome back';
-  authSubmit.textContent = mode === 'signup' ? 'Create account' : 'Sign in';
+  authTitle.textContent = mode === 'signup' ? t('authTitleSignup') : t('authTitleSignin');
+  authSubmit.textContent = mode === 'signup' ? t('createAccount') : t('signIn');
   authSwitch.textContent =
-    mode === 'signup'
-      ? 'Already have an account? Sign in'
-      : 'New to Didaskoo? Create account';
+    mode === 'signup' ? t('authSwitchToSignin') : t('authSwitchToSignup');
   authPassword.autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
   authMessage.hidden = true;
 }
@@ -345,13 +571,13 @@ function updateUserUI(user) {
   if (signoutBtn) signoutBtn.hidden = !user;
 }
 
-// Initial render + route setup
-renderFeed();
+// Initial language + route setup
 showView(getViewFromPath(), false);
+applyLanguage(currentLang, false);
 
 // Load Supabase data & session
 if (sb) {
-  loadReelsFromSupabase();
+  loadShortsFromSupabase();
 
   sb.auth.getSession().then(({ data }) => {
     const user = data && data.session ? data.session.user : null;
@@ -402,7 +628,7 @@ authSwitch.addEventListener('click', () => {
 authForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!sb) {
-    showAuthMsg('Add your Supabase URL & key in supabase-config.js, or continue without account.');
+    showAuthMsg(t('configMissing'));
     return;
   }
 
@@ -420,7 +646,7 @@ authForm.addEventListener('submit', async (e) => {
         closeAuthModal();
         showView('feed', true);
       } else {
-        showAuthMsg('Account created! Check your email to confirm, then sign in.', true);
+        showAuthMsg(t('signupConfirm'), true);
       }
     } else {
       const { error } = await sb.auth.signInWithPassword({ email, password });
@@ -471,9 +697,9 @@ feedEl.addEventListener('click', (e) => {
     if (shouldLike) likedIds.add(id);
     else likedIds.delete(id);
 
-    const reel = reels.find((r) => r.id === id);
+    const item = shorts.find((r) => r.id === id);
     const wasInit = initialLikedIds.has(id);
-    const count = Math.max(0, (reel ? reel.likes : 0) + (shouldLike ? 1 : 0) - (wasInit ? 1 : 0));
+    const count = Math.max(0, (item ? item.likes : 0) + (shouldLike ? 1 : 0) - (wasInit ? 1 : 0));
 
     likeBtn.classList.toggle('liked', shouldLike);
     likeBtn.querySelector('.icon').textContent = shouldLike ? '♥' : '♡';
@@ -498,7 +724,7 @@ feedEl.addEventListener('click', (e) => {
 
     saveBtn.classList.toggle('saved', shouldSave);
     saveBtn.querySelector('.icon').textContent = shouldSave ? '★' : '☆';
-    saveBtn.querySelector('.label').textContent = shouldSave ? 'Saved' : 'Save';
+    saveBtn.querySelector('.label').textContent = shouldSave ? t('saved') : t('save');
 
     if (sb && currentUser) {
       if (shouldSave) {

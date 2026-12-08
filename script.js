@@ -323,8 +323,24 @@ function t(key) {
 }
 
 const LANG_META = {
-  en: { flag: '🇬🇧', code: 'EN' },
-  fr: { flag: '🇫🇷', code: 'FR' },
+  en: {
+    flag: `<svg class="flag-icon" viewBox="0 0 60 40" aria-hidden="true">
+      <rect width="60" height="40" fill="#012169" />
+      <path d="M0,0 L60,40 M60,0 L0,40" stroke="#FFFFFF" stroke-width="8" />
+      <path d="M0,0 L60,40 M60,0 L0,40" stroke="#C8102E" stroke-width="4" />
+      <path d="M30,0 V40 M0,20 H60" stroke="#FFFFFF" stroke-width="13" />
+      <path d="M30,0 V40 M0,20 H60" stroke="#C8102E" stroke-width="7.5" />
+    </svg>`,
+    code: 'EN',
+  },
+  fr: {
+    flag: `<svg class="flag-icon" viewBox="0 0 3 2" aria-hidden="true">
+      <rect width="1" height="2" x="0" fill="#002654" />
+      <rect width="1" height="2" x="1" fill="#FFFFFF" />
+      <rect width="1" height="2" x="2" fill="#CE1126" />
+    </svg>`,
+    code: 'FR',
+  },
 };
 
 function closeLangMenus() {
@@ -358,7 +374,7 @@ function applyLanguage(lang, persist = false) {
 
   const meta = LANG_META[currentLang];
   document.querySelectorAll('[data-lang-flag]').forEach((el) => {
-    el.textContent = meta.flag;
+    el.innerHTML = meta.flag;
   });
   document.querySelectorAll('[data-lang-code]').forEach((el) => {
     el.textContent = meta.code;

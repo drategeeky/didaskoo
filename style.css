@@ -205,8 +205,19 @@ body.feed-page {
 }
 
 .lang-flag {
-  font-size: 15px;
-  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.flag-icon {
+  display: block;
+  width: 20px;
+  height: 14px;
+  border-radius: 2.5px;
+  overflow: hidden;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.14);
 }
 
 .lang-code {
@@ -1026,6 +1037,11 @@ body.landing-page {
     padding: 5px 9px;
     font-size: 12px;
     gap: 5px;
+  }
+
+  .flag-icon {
+    width: 18px;
+    height: 12px;
   }
 
   .landing-center {

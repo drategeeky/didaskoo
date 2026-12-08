@@ -566,7 +566,8 @@ body.landing-page {
 }
 
 .topbar-side {
-  width: 84px;
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
 }
@@ -585,6 +586,7 @@ body.landing-page {
   cursor: pointer;
   padding: 6px 10px;
   border-radius: 999px;
+  white-space: nowrap;
   transition: color 0.16s ease, background 0.16s ease;
 }
 
@@ -710,14 +712,16 @@ body.landing-page {
   cursor: pointer;
 }
 
-/* Cleanly frames the centered wordmark inside assets/logo.jpeg */
+/* Centered glasses icon in the feed top bar */
 .logo-wrap {
-  width: 184px;
-  height: 36px;
-  overflow: hidden;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: transform 0.18s ease;
+}
+
+.logo-wrap:hover {
+  transform: scale(1.06);
 }
 
 .logo-btn {
@@ -728,11 +732,9 @@ body.landing-page {
 }
 
 .logo-wrap img {
-  width: 248px;
-  height: 248px;
-  flex-shrink: 0;
-  object-fit: contain;
-  mix-blend-mode: multiply;
+  height: 28px;
+  width: auto;
+  display: block;
   user-select: none;
   pointer-events: none;
 }

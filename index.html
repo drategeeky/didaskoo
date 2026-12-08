@@ -18,6 +18,19 @@
     <div id="landing-view">
       <header class="banner">
         <div class="banner-inner">
+          <button
+            type="button"
+            id="menu-toggle"
+            class="menu-toggle"
+            aria-label="Toggle menu"
+            aria-expanded="false"
+            aria-controls="mobile-menu"
+          >
+            <span class="menu-bar"></span>
+            <span class="menu-bar"></span>
+            <span class="menu-bar"></span>
+          </button>
+
           <a href="/" class="banner-icon" data-scroll-target="top" aria-label="Didaskoo Home">
             <img src="assets/icon-glasses.png" alt="Didaskoo icon" />
           </a>
@@ -27,6 +40,11 @@
             <a href="/" class="banner-link" data-scroll-target="download">Download</a>
           </nav>
         </div>
+
+        <nav id="mobile-menu" class="mobile-menu" aria-label="Mobile sections" hidden>
+          <a href="/" class="mobile-menu-link" data-scroll-target="about">About</a>
+          <a href="/" class="mobile-menu-link" data-scroll-target="download">Download</a>
+        </nav>
       </header>
 
       <main id="top" class="landing-hero">

@@ -63,12 +63,84 @@ body.feed-page {
 }
 
 .banner-inner {
+  position: relative;
   height: 100%;
   width: 100%;
   padding: 0 40px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.menu-toggle {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.menu-bar {
+  display: block;
+  width: 22px;
+  height: 2.5px;
+  border-radius: 99px;
+  background: var(--ink);
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.menu-toggle.open .menu-bar:nth-child(1) {
+  transform: translateY(7.5px) rotate(45deg);
+}
+
+.menu-toggle.open .menu-bar:nth-child(2) {
+  opacity: 0;
+}
+
+.menu-toggle.open .menu-bar:nth-child(3) {
+  transform: translateY(-7.5px) rotate(-45deg);
+}
+
+.mobile-menu {
+  position: absolute;
+  top: 68px;
+  left: 0;
+  right: 0;
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 16px 36px rgba(23, 21, 42, 0.1);
+  padding: 12px 24px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mobile-menu[hidden] {
+  display: none;
+}
+
+.mobile-menu-link {
+  padding: 12px 10px;
+  border-radius: 12px;
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--ink);
+  text-decoration: none;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.mobile-menu-link:hover {
+  background: rgba(111, 81, 237, 0.08);
+  color: var(--violet);
 }
 
 .banner-icon {
@@ -810,7 +882,49 @@ body.landing-page {
   }
 }
 
-/* Mobile full-height fit */
+/* Mobile layout for landing banner, hero buttons, and full-height shorts feed */
+@media (max-width: 640px) {
+  .banner-inner {
+    padding: 0 16px;
+  }
+
+  .menu-toggle {
+    display: inline-flex;
+  }
+
+  .banner-icon {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .banner-icon:hover {
+    transform: translateX(-50%) scale(1.06);
+  }
+
+  .banner-nav {
+    display: none;
+  }
+
+  .landing-center {
+    gap: 48px;
+  }
+
+  .landing-cta-group {
+    max-width: 320px;
+  }
+
+  .landing-actions {
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .landing-actions .btn {
+    flex: none;
+    width: 100%;
+  }
+}
+
 @media (max-width: 520px) {
   .reel-slide {
     padding: 10px 10px 14px;

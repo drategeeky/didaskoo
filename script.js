@@ -121,6 +121,31 @@ const landingView = document.getElementById('landing-view');
 const feedView = document.getElementById('feed-view');
 const feedEl = document.getElementById('feed');
 const signoutBtn = document.getElementById('signout-btn');
+const menuToggle = document.getElementById('menu-toggle');
+const mobileMenu = document.getElementById('mobile-menu');
+
+function closeMobileMenu() {
+  if (!mobileMenu || !menuToggle) return;
+  mobileMenu.hidden = true;
+  menuToggle.classList.remove('open');
+  menuToggle.setAttribute('aria-expanded', 'false');
+}
+
+if (menuToggle && mobileMenu) {
+  menuToggle.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = mobileMenu.hidden;
+    mobileMenu.hidden = !isOpen;
+    menuToggle.classList.toggle('open', isOpen);
+    menuToggle.setAttribute('aria-expanded', String(isOpen));
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!mobileMenu.hidden && !e.target.closest('.banner')) {
+      closeMobileMenu();
+    }
+  });
+}
 
 const authModal = document.getElementById('auth-modal');
 const authTitle = document.getElementById('auth-title');
@@ -345,6 +370,7 @@ if (sb) {
 document.querySelectorAll('[data-scroll-target]').forEach((link) => {
   link.addEventListener('click', (e) => {
     e.preventDefault();
+    closeMobileMenu();
     const id = link.dataset.scrollTarget;
     if (id === 'top') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -503,9 +529,12 @@ feedEl.addEventListener('dblclick', (e) => {
 
 // Keyboard ArrowUp / ArrowDown navigation (only active in Feed view)
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !authModal.hidden) {
-    closeAuthModal();
-    return;
+  if (e.key === 'Escape') {
+    closeMobileMenu();
+    if (!authModal.hidden) {
+      closeAuthModal();
+      return;
+    }
   }
   if (feedView.hidden) return;
   if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;

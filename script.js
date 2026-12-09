@@ -68,6 +68,14 @@ const I18N = {
     searchHashtagsEmpty: 'No hashtags match your search.',
     searchForQuery: 'Search for',
     searchSuggestionsLoading: 'Searching...',
+    subscribe: 'Subscribe',
+    subscribed: 'Subscribed',
+    courseBy: 'By',
+    courseAbout: 'About this course',
+    courseLessons: 'Lessons',
+    courseStudentSingle: 'student',
+    courseStudentPlural: 'students',
+    courseNotFound: 'Course not found.',
     clearSearch: 'Clear search',
     showPassword: 'Show password',
     hidePassword: 'Hide password',
@@ -193,6 +201,14 @@ const I18N = {
     searchHashtagsEmpty: 'Aucun hashtag ne correspond à votre recherche.',
     searchForQuery: 'Rechercher',
     searchSuggestionsLoading: 'Recherche...',
+    subscribe: 'S’abonner',
+    subscribed: 'Abonné',
+    courseBy: 'Par',
+    courseAbout: 'À propos de ce cours',
+    courseLessons: 'Leçons',
+    courseStudentSingle: 'élève',
+    courseStudentPlural: 'élèves',
+    courseNotFound: 'Cours introuvable.',
     clearSearch: 'Effacer la recherche',
     showPassword: 'Afficher le mot de passe',
     hidePassword: 'Masquer le mot de passe',
@@ -505,7 +521,16 @@ const feedHashtagFilterEl = document.getElementById('feed-hashtag-filter');
 const messagesPanel = document.getElementById('messages-panel');
 const notificationsPanel = document.getElementById('notifications-panel');
 const coursesPanel = document.getElementById('courses-panel');
+const subscribedCoursesListEl = document.getElementById('subscribed-courses-list');
+const coursesEmptyCardEl = document.getElementById('courses-empty-card');
+const courseDetailPanel = document.getElementById('course-detail-panel');
+const courseDetailBackBtn = document.getElementById('course-detail-back');
+const courseDetailBodyEl = document.getElementById('course-detail-body');
 const settingsPanel = document.getElementById('settings-panel');
+const profileViewBackWrap = document.getElementById('profile-view-back-wrap');
+const profileViewBackBtn = document.getElementById('profile-view-back');
+const profileShortsCreateWrap = document.getElementById('profile-shorts-create-wrap');
+const profileCoursesCreateWrap = document.getElementById('profile-courses-create-wrap');
 const profileNameEl = document.getElementById('profile-name');
 const profileUsernameEl = document.getElementById('profile-username');
 const profileStudentsCountEl = document.getElementById('profile-students-count');
@@ -599,6 +624,12 @@ let lastNonSearchTab = 'feed';
 let activeSearchTab = 'courses';
 let activeProfileSection = 'shorts';
 let currentProfile = null;
+let ownStudentsCount = 0;
+let viewedProfile = null;
+let viewedProfilePrevTab = 'feed';
+let activeCourseId = null;
+let courseDetailPrevTab = 'courses';
+let courseSubscribeBusy = false;
 let profileOwnShorts = [];
 let profileOwnCourses = [];
 let searchQuery = '';
@@ -610,7 +641,7 @@ let searchProfilesLastQuery = '';
 let searchProfilesLoading = false;
 let searchProfilesTimer = null;
 let searchProfilesToken = 0;
-const coursesCatalog = [];
+let coursesCatalog = [];
 
 const todayIsoMax = new Date().toISOString().split('T')[0];
 if (signupDobInput) {
@@ -1302,17 +1333,342 @@ function computeInitials(fullName, username, email) {
   return source.slice(0, 1).toUpperCase() || 'D';
 }
 
+function formatCourseGradient(gradient) {
+  if (Array.isArray(gradient) && gradient.length >= 3) {
+    return `linear-gradient(155deg, ${gradient[0]} 0%, ${gradient[1]} 52%, ${gradient[2]} 100%)`;
+  }
+  return 'linear-gradient(155deg, #10153A 0%, #2F1F78 52%, #681D82 100%)';
+}
+
+function formatStudentsCount(count) {
+  const n = Number(count) || 0;
+  return `${n} ${n === 1 ? t('courseStudentSingle') : t('courseStudentPlural')}`;
+}
+
+function getCourseAuthorLabel(course) {
+  return course.author_full_name || course.author_username || t('profileDefaultName');
+}
+
+function renderCourseCardHtml(course) {
+  const authorLabel = getCourseAuthorLabel(course);
+  const subscribedHtml = course.is_subscribed
+    ? `<span class="course-subscribed-badge">✓ ${escapeHtml(t('subscribed'))}</span>`
+    : '';
+  return `
+    <button
+      type="button"
+      class="course-card"
+      style="background: ${course.bg};"
+      data-open-course="${escapeHtml(course.id)}"
+    >
+      <div class="course-card-top">
+        <span class="course-topic-pill">${escapeHtml(course.topic || t('navCourses'))}</span>
+        ${subscribedHtml}
+      </div>
+      <span class="course-card-title">${escapeHtml(course.title)}</span>
+      ${
+        course.subtitle
+          ? `<span class="course-card-subtitle">${escapeHtml(course.subtitle)}</span>`
+          : ''
+      }
+      <div class="course-card-meta">
+        <span>${escapeHtml(t('courseBy'))} ${escapeHtml(authorLabel)}</span>
+        <span>${escapeHtml(formatStudentsCount(course.subscribers_count))}</span>
+      </div>
+    </button>
+  `;
+}
+
+function isViewingOwnProfile() {
+  return !viewedProfile || (currentUser && viewedProfile.id === currentUser.id);
+}
+
+function getActiveProfileId() {
+  if (viewedProfile && viewedProfile.id) return viewedProfile.id;
+  return currentUser ? currentUser.id : null;
+}
+
+function getCoursesForProfile(profileId) {
+  if (!profileId) return [];
+  return coursesCatalog.filter((c) => c.author_id === profileId);
+}
+
+function renderSubscribedCourses() {
+  if (!subscribedCoursesListEl) return;
+  const subscribed = coursesCatalog.filter((c) => c.is_subscribed);
+  if (coursesEmptyCardEl) {
+    coursesEmptyCardEl.hidden = subscribed.length > 0;
+  }
+  subscribedCoursesListEl.innerHTML = subscribed.map(renderCourseCardHtml).join('');
+}
+
+function renderCourseDetail() {
+  if (!courseDetailBodyEl) return;
+  const course = coursesCatalog.find((c) => c.id === activeCourseId);
+  if (!course) {
+    courseDetailBodyEl.innerHTML = `<p class="search-empty">${escapeHtml(t('courseNotFound'))}</p>`;
+    return;
+  }
+  const authorLabel = getCourseAuthorLabel(course);
+  const authorInitials = computeInitials(
+    course.author_full_name,
+    course.author_username,
+    ''
+  );
+  const authorAvatarHtml = course.author_avatar_url
+    ? `<img src="${escapeHtml(course.author_avatar_url)}" alt="" />`
+    : escapeHtml(authorInitials);
+  const lessons = Array.isArray(course.lessons) ? course.lessons : [];
+  const subBtnClass = course.is_subscribed
+    ? 'btn btn-secondary course-subscribe-btn'
+    : 'btn btn-primary course-subscribe-btn';
+  const subBtnLabel = course.is_subscribed ? `✓ ${t('subscribed')}` : t('subscribe');
+
+  courseDetailBodyEl.innerHTML = `
+    <div class="course-hero-card" style="background: ${course.bg};">
+      <div class="course-card-top">
+        <span class="course-topic-pill">${escapeHtml(course.topic || t('navCourses'))}</span>
+        <span class="course-subscribed-badge">${escapeHtml(formatStudentsCount(course.subscribers_count))}</span>
+      </div>
+      <h1 class="course-hero-title">${escapeHtml(course.title)}</h1>
+      ${
+        course.subtitle
+          ? `<p class="course-hero-subtitle">${escapeHtml(course.subtitle)}</p>`
+          : ''
+      }
+      <div class="course-hero-footer">
+        <button
+          type="button"
+          class="course-author-btn"
+          data-open-profile="${escapeHtml(course.author_id)}"
+        >
+          <span class="course-author-avatar">${authorAvatarHtml}</span>
+          <span class="course-author-label">${escapeHtml(t('courseBy'))} ${escapeHtml(authorLabel)}</span>
+        </button>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      class="${subBtnClass}"
+      data-toggle-subscribe="${escapeHtml(course.id)}"
+      ${courseSubscribeBusy ? 'disabled' : ''}
+    >
+      ${escapeHtml(subBtnLabel)}
+    </button>
+
+    ${
+      course.description
+        ? `
+          <div class="course-section-card">
+            <h2 class="course-section-title">${escapeHtml(t('courseAbout'))}</h2>
+            <p class="course-description-text">${escapeHtml(course.description)}</p>
+          </div>
+        `
+        : ''
+    }
+
+    ${
+      lessons.length > 0
+        ? `
+          <div class="course-section-card">
+            <h2 class="course-section-title">${escapeHtml(t('courseLessons'))} (${lessons.length})</h2>
+            <div class="course-lessons-list">
+              ${lessons
+                .map(
+                  (lesson, idx) => `
+                    <div class="course-lesson-item">
+                      <span class="course-lesson-num">${idx + 1}</span>
+                      <span class="course-lesson-title">${escapeHtml(lesson.title || lesson)}</span>
+                      ${
+                        lesson.duration
+                          ? `<span class="course-lesson-duration">${escapeHtml(lesson.duration)}</span>`
+                          : ''
+                      }
+                    </div>
+                  `
+                )
+                .join('')}
+            </div>
+          </div>
+        `
+        : ''
+    }
+  `;
+}
+
+async function loadCoursesCatalog() {
+  if (!sb || !currentUser) {
+    coursesCatalog = [];
+    renderSubscribedCourses();
+    updateProfileStatsUI();
+    return;
+  }
+  try {
+    const { data, error } = await sb.rpc('list_courses', { q: '' });
+    if (!error && Array.isArray(data)) {
+      coursesCatalog = data.map((row) => ({
+        ...row,
+        subscribers_count: Number(row.subscribers_count) || 0,
+        is_subscribed: Boolean(row.is_subscribed),
+        lessons: Array.isArray(row.lessons) ? row.lessons : [],
+        bg: formatCourseGradient(row.gradient),
+      }));
+    }
+  } catch {
+    // keep existing catalog on transient error
+  }
+  renderSubscribedCourses();
+  updateProfileStatsUI();
+  if (activeFeedTab === 'course-detail') renderCourseDetail();
+  if (activeFeedTab === 'search') renderSearchResults();
+  if (searchSuggestionsOpen) renderSearchSuggestionsTray();
+}
+
+async function refreshOwnPublicStats() {
+  if (!sb || !currentUser) return;
+  try {
+    const { data } = await sb.rpc('get_public_profile', { target_id: currentUser.id });
+    const row = Array.isArray(data) ? data[0] : data;
+    if (row) {
+      ownStudentsCount = Number(row.students_count) || 0;
+      if (isViewingOwnProfile()) updateProfileStatsUI();
+    }
+  } catch {
+    // ignore transient error
+  }
+}
+
+async function openProfileById(profileId, fallback) {
+  if (!profileId) return;
+  closeSearchSuggestionsTray();
+  if (feedTopbar) feedTopbar.classList.remove('search-open');
+  if (feedSearchInput && document.activeElement === feedSearchInput) {
+    feedSearchInput.blur();
+  }
+
+  if (currentUser && profileId === currentUser.id) {
+    viewedProfile = null;
+    setActiveFeedTab('profile');
+    refreshOwnPublicStats();
+    return;
+  }
+
+  if (activeFeedTab !== 'profile') {
+    viewedProfilePrevTab = activeFeedTab;
+  }
+  viewedProfile = {
+    id: profileId,
+    username: (fallback && fallback.username) || '',
+    full_name: (fallback && fallback.full_name) || '',
+    avatar_url: (fallback && fallback.avatar_url) || '',
+    students_count: 0,
+    courses_count: getCoursesForProfile(profileId).length,
+  };
+  setActiveFeedTab('profile');
+
+  if (sb) {
+    try {
+      const { data } = await sb.rpc('get_public_profile', { target_id: profileId });
+      const row = Array.isArray(data) ? data[0] : data;
+      if (row && viewedProfile && viewedProfile.id === profileId) {
+        viewedProfile = {
+          id: row.id,
+          username: row.username || '',
+          full_name: row.full_name || '',
+          avatar_url: row.avatar_url || '',
+          students_count: Number(row.students_count) || 0,
+          courses_count: Number(row.courses_count) || 0,
+        };
+        renderUserProfile();
+      }
+    } catch {
+      // keep fallback profile visible
+    }
+  }
+}
+
+function openCourseDetail(courseId) {
+  if (!courseId) return;
+  closeSearchSuggestionsTray();
+  if (feedTopbar) feedTopbar.classList.remove('search-open');
+  if (feedSearchInput && document.activeElement === feedSearchInput) {
+    feedSearchInput.blur();
+  }
+  if (activeFeedTab !== 'course-detail') {
+    courseDetailPrevTab = activeFeedTab;
+  }
+  activeCourseId = courseId;
+  setActiveFeedTab('course-detail');
+  renderCourseDetail();
+}
+
+async function toggleCourseSubscription(courseId) {
+  if (!sb || !currentUser || courseSubscribeBusy) return;
+  const course = coursesCatalog.find((c) => c.id === courseId);
+  if (!course) return;
+  courseSubscribeBusy = true;
+  renderCourseDetail();
+
+  try {
+    if (course.is_subscribed) {
+      const { error } = await sb
+        .from('course_subscriptions')
+        .delete()
+        .eq('user_id', currentUser.id)
+        .eq('course_id', courseId);
+      if (!error) {
+        course.is_subscribed = false;
+        course.subscribers_count = Math.max(0, (Number(course.subscribers_count) || 0) - 1);
+      }
+    } else {
+      const { error } = await sb
+        .from('course_subscriptions')
+        .upsert({ user_id: currentUser.id, course_id: courseId });
+      if (!error) {
+        course.is_subscribed = true;
+        course.subscribers_count = (Number(course.subscribers_count) || 0) + 1;
+      }
+    }
+  } catch {
+    // ignore transient error
+  } finally {
+    courseSubscribeBusy = false;
+    renderCourseDetail();
+    renderSubscribedCourses();
+    if (activeFeedTab === 'search') renderSearchResults();
+    refreshOwnPublicStats();
+    if (viewedProfile && viewedProfile.id === course.author_id) {
+      openProfileById(viewedProfile.id, viewedProfile);
+    }
+  }
+}
+
 function updateProfileStatsUI() {
-  if (profileStudentsCountEl) profileStudentsCountEl.textContent = '0';
-  if (profileShortsCountEl) profileShortsCountEl.textContent = String(profileOwnShorts.length);
-  if (profileCoursesCountEl) profileCoursesCountEl.textContent = String(profileOwnCourses.length);
+  const own = isViewingOwnProfile();
+  const targetId = getActiveProfileId();
+  const targetCourses = getCoursesForProfile(targetId);
+  if (own) {
+    profileOwnCourses = targetCourses;
+  }
+  const studentsCount = own
+    ? ownStudentsCount
+    : Number(viewedProfile && viewedProfile.students_count) || 0;
+  const coursesCount = own
+    ? targetCourses.length
+    : Math.max(targetCourses.length, Number(viewedProfile && viewedProfile.courses_count) || 0);
+
+  if (profileStudentsCountEl) profileStudentsCountEl.textContent = String(studentsCount);
+  if (profileShortsCountEl) profileShortsCountEl.textContent = String(own ? profileOwnShorts.length : 0);
+  if (profileCoursesCountEl) profileCoursesCountEl.textContent = String(coursesCount);
   renderProfileShorts();
   renderProfileCourses();
 }
 
 function renderProfileShorts() {
   if (!profileShortsList) return;
-  if (profileOwnShorts.length === 0) {
+  const list = isViewingOwnProfile() ? profileOwnShorts : [];
+  if (list.length === 0) {
     profileShortsList.innerHTML = `
       <div class="profile-section-empty">
         <p class="profile-section-empty-text">${t('profileShortsEmpty')}</p>
@@ -1321,7 +1677,7 @@ function renderProfileShorts() {
     return;
   }
 
-  profileShortsList.innerHTML = profileOwnShorts
+  profileShortsList.innerHTML = list
     .map(
       (item) => `
         <button
@@ -1342,7 +1698,8 @@ function renderProfileShorts() {
 
 function renderProfileCourses() {
   if (!profileCoursesList) return;
-  if (profileOwnCourses.length === 0) {
+  const list = getCoursesForProfile(getActiveProfileId());
+  if (list.length === 0) {
     profileCoursesList.innerHTML = `
       <div class="profile-section-empty">
         <p class="profile-section-empty-text">${t('profileCoursesEmpty')}</p>
@@ -1351,15 +1708,7 @@ function renderProfileCourses() {
     return;
   }
 
-  profileCoursesList.innerHTML = profileOwnCourses
-    .map(
-      (course) => `
-        <div class="profile-short-item" style="background: ${course.bg};">
-          <span class="profile-short-title">${course.title}</span>
-        </div>
-      `
-    )
-    .join('');
+  profileCoursesList.innerHTML = list.map(renderCourseCardHtml).join('');
 }
 
 function setActiveProfileSection(section) {
@@ -1401,30 +1750,28 @@ function closeProfileEditor() {
 }
 
 function renderUserProfile() {
+  const own = isViewingOwnProfile();
   const meta = (currentUser && currentUser.user_metadata) || {};
-  const fullName =
-    (currentProfile && currentProfile.full_name) ||
-    meta.full_name ||
-    meta.name ||
-    '';
-  const username =
-    (currentProfile && currentProfile.username) ||
-    meta.username ||
-    '';
-  const email =
-    (currentProfile && currentProfile.email) ||
-    (currentUser && currentUser.email) ||
-    '';
-  const dob =
-    (currentProfile && currentProfile.date_of_birth) ||
-    meta.date_of_birth ||
-    '';
-  const avatarUrl =
-    (currentProfile && currentProfile.avatar_url) ||
-    meta.avatar_url ||
-    meta.picture ||
-    '';
+  const fullName = own
+    ? (currentProfile && currentProfile.full_name) || meta.full_name || meta.name || ''
+    : (viewedProfile && viewedProfile.full_name) || '';
+  const username = own
+    ? (currentProfile && currentProfile.username) || meta.username || ''
+    : (viewedProfile && viewedProfile.username) || '';
+  const email = own
+    ? (currentProfile && currentProfile.email) || (currentUser && currentUser.email) || ''
+    : '';
+  const avatarUrl = own
+    ? (currentProfile && currentProfile.avatar_url) || meta.avatar_url || meta.picture || ''
+    : (viewedProfile && viewedProfile.avatar_url) || '';
   const initials = computeInitials(fullName, username, email);
+
+  if (profileViewBackWrap) profileViewBackWrap.hidden = own;
+  if (profileAvatarEditBtn) profileAvatarEditBtn.hidden = !own;
+  if (!own) closeAvatarMenu();
+  if (profileEditBtn) profileEditBtn.hidden = !own;
+  if (profileShortsCreateWrap) profileShortsCreateWrap.hidden = !own;
+  if (profileCoursesCreateWrap) profileCoursesCreateWrap.hidden = !own;
 
   document.querySelectorAll('[data-user-avatar]').forEach((wrap) => {
     const img = wrap.querySelector('[data-user-avatar-img]');
@@ -1455,6 +1802,10 @@ function renderUserProfile() {
 async function loadUserProfile(user) {
   if (!sb || !user) {
     currentProfile = null;
+    ownStudentsCount = 0;
+    viewedProfile = null;
+    coursesCatalog = [];
+    renderSubscribedCourses();
     renderUserProfile();
     return;
   }
@@ -1469,6 +1820,8 @@ async function loadUserProfile(user) {
     currentProfile = null;
   }
   renderUserProfile();
+  loadCoursesCatalog();
+  refreshOwnPublicStats();
 }
 
 function openAppSidebar() {
@@ -1636,7 +1989,10 @@ function renderSearchSuggestionsTray() {
   const trimmed = searchQuery.trim();
   const q = trimmed.toLowerCase().replace(/^#/, '');
   const matchedCourses = coursesCatalog
-    .filter((c) => c.title && c.title.toLowerCase().includes(q))
+    .filter((c) => {
+      const hay = `${c.title || ''} ${c.subtitle || ''} ${c.topic || ''} ${c.author_full_name || ''} ${c.author_username || ''}`.toLowerCase();
+      return hay.includes(q);
+    })
     .slice(0, 5);
   const matchedProfiles = searchProfilesCache.slice(0, 6);
   const matchedHashtags = getHashtagsFromShorts()
@@ -1654,7 +2010,7 @@ function renderSearchSuggestionsTray() {
               <button
                 type="button"
                 class="search-suggestion-row"
-                data-suggest-course="${escapeHtml(c.title)}"
+                data-suggest-course-id="${escapeHtml(c.id)}"
               >
                 <span class="search-suggestion-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none">
@@ -1664,6 +2020,7 @@ function renderSearchSuggestionsTray() {
                 </span>
                 <span class="search-profile-info">
                   <span class="search-profile-name">${escapeHtml(c.title)}</span>
+                  <span class="search-domain-count">${escapeHtml(t('courseBy'))} ${escapeHtml(getCourseAuthorLabel(c))}</span>
                 </span>
               </button>
             `
@@ -1680,7 +2037,6 @@ function renderSearchSuggestionsTray() {
         ${matchedProfiles
           .map((p) => {
             const displayName = p.full_name || p.username || t('profileDefaultName');
-            const selectValue = p.username || displayName;
             const initials = computeInitials(p.full_name, p.username, '');
             const avatarInner = p.avatar_url
               ? `<img src="${escapeHtml(p.avatar_url)}" alt="" />`
@@ -1692,7 +2048,7 @@ function renderSearchSuggestionsTray() {
               <button
                 type="button"
                 class="search-suggestion-row"
-                data-suggest-profile="${escapeHtml(selectValue)}"
+                data-suggest-profile-id="${escapeHtml(p.id)}"
               >
                 <span class="search-profile-avatar">${avatarInner}</span>
                 <span class="search-profile-info">
@@ -1769,7 +2125,15 @@ function renderSearchResults() {
   const q = searchQuery.trim().toLowerCase().replace(/^#/, '');
 
   if (activeSearchTab === 'courses') {
-    searchResultsEl.innerHTML = `<p class="search-empty">${escapeHtml(t('searchCoursesEmpty'))}</p>`;
+    const matched = coursesCatalog.filter((c) => {
+      const hay = `${c.title || ''} ${c.subtitle || ''} ${c.topic || ''} ${c.author_full_name || ''} ${c.author_username || ''}`.toLowerCase();
+      return !q || hay.includes(q);
+    });
+    if (matched.length === 0) {
+      searchResultsEl.innerHTML = `<p class="search-empty">${escapeHtml(t('searchCoursesEmpty'))}</p>`;
+      return;
+    }
+    searchResultsEl.innerHTML = matched.map(renderCourseCardHtml).join('');
     return;
   }
 
@@ -1793,13 +2157,17 @@ function renderSearchResults() {
           ? `<span class="search-profile-handle">@${escapeHtml(p.username)}</span>`
           : '';
         return `
-          <div class="search-profile-card">
+          <button
+            type="button"
+            class="search-profile-card"
+            data-open-profile="${escapeHtml(p.id)}"
+          >
             <span class="search-profile-avatar">${avatarInner}</span>
             <span class="search-profile-info">
               <span class="search-profile-name">${escapeHtml(displayName)}</span>
               ${handleHtml}
             </span>
-          </div>
+          </button>
         `;
       })
       .join('');
@@ -1836,7 +2204,7 @@ function renderSearchResults() {
 }
 
 function setActiveFeedTab(tab) {
-  if (tab !== 'search' && tab !== 'edit-profile') {
+  if (tab !== 'search' && tab !== 'edit-profile' && tab !== 'course-detail') {
     lastNonSearchTab = tab;
   }
   activeFeedTab = tab;
@@ -1847,6 +2215,7 @@ function setActiveFeedTab(tab) {
   if (messagesPanel) messagesPanel.hidden = tab !== 'messages';
   if (notificationsPanel) notificationsPanel.hidden = tab !== 'notifications';
   if (coursesPanel) coursesPanel.hidden = tab !== 'courses';
+  if (courseDetailPanel) courseDetailPanel.hidden = tab !== 'course-detail';
   if (settingsPanel) settingsPanel.hidden = tab !== 'settings';
   if (tab !== 'feed') {
     hideFeedRefreshIndicator();
@@ -1857,12 +2226,23 @@ function setActiveFeedTab(tab) {
   if (tab === 'search') {
     setActiveSearchTab(activeSearchTab);
   }
+  if (tab === 'courses') {
+    renderSubscribedCourses();
+  }
+  if (tab === 'course-detail') {
+    renderCourseDetail();
+  }
   if (tab === 'profile') {
     renderUserProfile();
     setActiveProfileSection(activeProfileSection);
   }
   updateFeedHashtagFilterUI();
-  const highlightedTab = tab === 'edit-profile' ? 'profile' : tab;
+  const highlightedTab =
+    tab === 'edit-profile'
+      ? 'profile'
+      : tab === 'course-detail'
+        ? 'courses'
+        : tab;
   document.querySelectorAll('[data-feed-tab]').forEach((btn) => {
     const isActive = btn.dataset.feedTab === highlightedTab;
     btn.classList.toggle('active', isActive);
@@ -2894,6 +3274,9 @@ if (sidebarCloseBtn) {
 document.querySelectorAll('[data-feed-tab]').forEach((btn) => {
   btn.addEventListener('click', () => {
     const tab = btn.dataset.feedTab;
+    if (tab === 'profile') {
+      viewedProfile = null;
+    }
     if (tab === 'feed' && activeFeedTab === 'feed') {
       closeAppSidebar();
       if (activeHashtagFilters.length > 0) {
@@ -2906,6 +3289,57 @@ document.querySelectorAll('[data-feed-tab]').forEach((btn) => {
     setActiveFeedTab(tab);
   });
 });
+
+if (profileViewBackBtn) {
+  profileViewBackBtn.addEventListener('click', () => {
+    viewedProfile = null;
+    setActiveFeedTab(viewedProfilePrevTab || 'feed');
+  });
+}
+
+if (courseDetailBackBtn) {
+  courseDetailBackBtn.addEventListener('click', () => {
+    setActiveFeedTab(courseDetailPrevTab || 'courses');
+  });
+}
+
+if (profileCoursesList) {
+  profileCoursesList.addEventListener('click', (e) => {
+    const card = e.target.closest('[data-open-course]');
+    if (card) {
+      openCourseDetail(card.dataset.openCourse || '');
+    }
+  });
+}
+
+if (subscribedCoursesListEl) {
+  subscribedCoursesListEl.addEventListener('click', (e) => {
+    const card = e.target.closest('[data-open-course]');
+    if (card) {
+      openCourseDetail(card.dataset.openCourse || '');
+    }
+  });
+}
+
+if (courseDetailBodyEl) {
+  courseDetailBodyEl.addEventListener('click', (e) => {
+    const subBtn = e.target.closest('[data-toggle-subscribe]');
+    if (subBtn) {
+      toggleCourseSubscription(subBtn.dataset.toggleSubscribe || '');
+      return;
+    }
+    const authorBtn = e.target.closest('[data-open-profile]');
+    if (authorBtn) {
+      const course = coursesCatalog.find((c) => c.id === activeCourseId);
+      openProfileById(authorBtn.dataset.openProfile || '', course ? {
+        id: course.author_id,
+        username: course.author_username,
+        full_name: course.author_full_name,
+        avatar_url: course.author_avatar_url,
+      } : null);
+    }
+  });
+}
 
 if (mobileSearchOpenBtn) {
   mobileSearchOpenBtn.addEventListener('click', openMobileSearch);
@@ -2977,23 +3411,17 @@ document.querySelectorAll('[data-search-tab]').forEach((btn) => {
 
 if (searchSuggestionsTray) {
   searchSuggestionsTray.addEventListener('click', (e) => {
-    const profileBtn = e.target.closest('[data-suggest-profile]');
+    const profileBtn = e.target.closest('[data-suggest-profile-id]');
     if (profileBtn) {
-      const value = profileBtn.dataset.suggestProfile || '';
-      searchQuery = value;
-      if (feedSearchInput) feedSearchInput.value = value;
-      if (feedSearchClear) feedSearchClear.hidden = value.length === 0;
-      submitFeedSearch('profiles');
+      const id = profileBtn.dataset.suggestProfileId || '';
+      const matched = searchProfilesCache.find((p) => p.id === id);
+      openProfileById(id, matched || null);
       return;
     }
 
-    const courseBtn = e.target.closest('[data-suggest-course]');
+    const courseBtn = e.target.closest('[data-suggest-course-id]');
     if (courseBtn) {
-      const value = courseBtn.dataset.suggestCourse || '';
-      searchQuery = value;
-      if (feedSearchInput) feedSearchInput.value = value;
-      if (feedSearchClear) feedSearchClear.hidden = value.length === 0;
-      submitFeedSearch('courses');
+      openCourseDetail(courseBtn.dataset.suggestCourseId || '');
       return;
     }
 
@@ -3012,6 +3440,20 @@ if (searchSuggestionsTray) {
 
 if (searchResultsEl) {
   searchResultsEl.addEventListener('click', (e) => {
+    const profileCard = e.target.closest('[data-open-profile]');
+    if (profileCard) {
+      const id = profileCard.dataset.openProfile || '';
+      const matched = searchProfilesCache.find((p) => p.id === id);
+      openProfileById(id, matched || null);
+      return;
+    }
+
+    const courseCard = e.target.closest('[data-open-course]');
+    if (courseCard) {
+      openCourseDetail(courseCard.dataset.openCourse || '');
+      return;
+    }
+
     const hashtagCard = e.target.closest('[data-select-hashtag]');
     if (hashtagCard) {
       applyHashtagFilter(hashtagCard.dataset.selectHashtag || '');

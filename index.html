@@ -11,7 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css?v=23" />
+    <link rel="stylesheet" href="style.css?v=24" />
   </head>
   <body class="landing-page">
     <!-- LANDING VIEW -->
@@ -528,6 +528,11 @@
       <!-- PROFILE PANEL (frameless, directly on background) -->
       <section id="profile-panel" class="app-panel app-panel-top" aria-label="Profile" hidden>
         <div class="profile-content">
+          <div id="profile-view-back-wrap" class="profile-view-back-wrap" hidden>
+            <button type="button" id="profile-view-back" class="back-btn" data-i18n="back">
+              ← Back
+            </button>
+          </div>
           <div class="profile-avatar-wrap">
             <div class="profile-avatar-lg" data-user-avatar>
               <img class="profile-avatar-img" data-user-avatar-img crossorigin="anonymous" alt="" hidden />
@@ -674,7 +679,7 @@
 
             <div id="profile-shorts-section" class="profile-section-body">
               <div id="profile-shorts-list" class="profile-shorts-list"></div>
-              <div class="create-square-wrap">
+              <div id="profile-shorts-create-wrap" class="create-square-wrap">
                 <button
                   type="button"
                   id="post-short-btn"
@@ -690,7 +695,7 @@
 
             <div id="profile-courses-section" class="profile-section-body" hidden>
               <div id="profile-courses-list" class="profile-shorts-list"></div>
-              <div class="create-square-wrap">
+              <div id="profile-courses-create-wrap" class="create-square-wrap">
                 <button
                   type="button"
                   id="profile-add-course-btn"
@@ -804,30 +809,45 @@
       </section>
 
       <!-- COURSES PANEL (subscribed courses) -->
-      <section id="courses-panel" class="app-panel" aria-label="Courses" hidden>
-        <div class="panel-card placeholder-card">
-          <div class="placeholder-icon-wrap" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path
-                d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-              <path
-                d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            </svg>
+      <section id="courses-panel" class="app-panel app-panel-top" aria-label="Courses" hidden>
+        <div class="courses-page">
+          <h1 class="panel-title courses-page-title" data-i18n="navCourses">Courses</h1>
+          <div id="subscribed-courses-list" class="courses-list"></div>
+          <div id="courses-empty-card" class="panel-card placeholder-card">
+            <div class="placeholder-icon-wrap" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </div>
+            <p class="panel-text" data-i18n="coursesPlaceholder">
+              You haven’t subscribed to any courses yet. Courses you subscribe to will appear here.
+            </p>
           </div>
-          <h1 class="panel-title" data-i18n="navCourses">Courses</h1>
-          <p class="panel-text" data-i18n="coursesPlaceholder">
-            You haven’t subscribed to any courses yet. Courses you subscribe to will appear here.
-          </p>
+        </div>
+      </section>
+
+      <!-- COURSE DETAIL PAGE -->
+      <section id="course-detail-panel" class="app-panel app-panel-top" aria-label="Course" hidden>
+        <div class="course-detail-page">
+          <div class="edit-profile-header">
+            <button type="button" id="course-detail-back" class="back-btn" data-i18n="back">
+              ← Back
+            </button>
+          </div>
+          <div id="course-detail-body" class="course-detail-body"></div>
         </div>
       </section>
       <!-- NOTIFICATIONS PANEL -->
@@ -1394,6 +1414,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js"></script>
-    <script src="script.js?v=23"></script>
+    <script src="script.js?v=24"></script>
   </body>
 </html>

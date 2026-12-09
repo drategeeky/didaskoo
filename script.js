@@ -40,8 +40,7 @@ const I18N = {
     exploreShorts: 'Explore Shorts',
     comingSoon: 'Coming soon',
     backToFeed: 'Back to Shorts',
-    profileLikes: 'Liked',
-    profileSaves: 'Saved',
+    profileStudents: 'Students',
     profileDefaultName: 'Didaskoo Member',
     messagesPlaceholder:
       'Connect with fellow learners and share takeaways directly inside Didaskoo soon.',
@@ -148,8 +147,7 @@ const I18N = {
     exploreShorts: 'Découvrir les Shorts',
     comingSoon: 'Bientôt disponible',
     backToFeed: 'Retour aux Shorts',
-    profileLikes: 'J’aime',
-    profileSaves: 'Enregistrés',
+    profileStudents: 'Élèves',
     profileDefaultName: 'Membre Didaskoo',
     messagesPlaceholder:
       'Échangez bientôt avec d’autres apprenants et partagez vos idées directement dans Didaskoo.',
@@ -466,10 +464,9 @@ const coursesPanel = document.getElementById('courses-panel');
 const settingsPanel = document.getElementById('settings-panel');
 const profileNameEl = document.getElementById('profile-name');
 const profileUsernameEl = document.getElementById('profile-username');
-const profileEmailEl = document.getElementById('profile-email');
-const profileDobEl = document.getElementById('profile-dob');
-const profileLikesCountEl = document.getElementById('profile-likes-count');
-const profileSavesCountEl = document.getElementById('profile-saves-count');
+const profileStudentsCountEl = document.getElementById('profile-students-count');
+const profileShortsCountEl = document.getElementById('profile-shorts-count');
+const profileCoursesCountEl = document.getElementById('profile-courses-count');
 const profileEditBtn = document.getElementById('profile-edit-btn');
 const profileEditBackBtn = document.getElementById('profile-edit-back');
 const profileEditForm = document.getElementById('profile-edit-form');
@@ -1165,8 +1162,12 @@ function computeInitials(fullName, username, email) {
 }
 
 function updateProfileStatsUI() {
-  if (profileLikesCountEl) profileLikesCountEl.textContent = String(likedIds.size);
-  if (profileSavesCountEl) profileSavesCountEl.textContent = String(savedIds.size);
+  const userShortsCount = shorts.filter(
+    (item) => likedIds.has(item.id) || savedIds.has(item.id)
+  ).length;
+  if (profileStudentsCountEl) profileStudentsCountEl.textContent = '0';
+  if (profileShortsCountEl) profileShortsCountEl.textContent = String(userShortsCount);
+  if (profileCoursesCountEl) profileCoursesCountEl.textContent = '0';
   renderProfileShorts();
 }
 
@@ -1296,12 +1297,6 @@ function renderUserProfile() {
   if (profileUsernameEl) {
     profileUsernameEl.textContent = username ? `@${username}` : '';
     profileUsernameEl.hidden = !username;
-  }
-  if (profileEmailEl) {
-    profileEmailEl.textContent = email || '—';
-  }
-  if (profileDobEl) {
-    profileDobEl.textContent = dob || '—';
   }
   updateProfileStatsUI();
 }

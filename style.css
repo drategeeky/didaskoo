@@ -1728,10 +1728,10 @@ body.landing-page {
 
 .profile-stats {
   width: 100%;
-  margin: 22px 0 18px;
+  margin: 22px 0 20px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
 }
 
 .profile-stat {

@@ -11,7 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="../style.css?v=10" />
+    <link rel="stylesheet" href="../style.css?v=11" />
   </head>
   <body class="landing-page">
     <!-- LANDING VIEW -->
@@ -320,10 +320,16 @@
             aria-label="Profile"
             title="Profile"
           >
-            <span class="sidebar-avatar" data-user-avatar aria-hidden="true">
-              <img class="sidebar-avatar-img" data-user-avatar-img alt="" hidden />
-              <span class="sidebar-avatar-initials" data-user-avatar-initials>D</span>
-            </span>
+            <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="2" />
+              <path
+                d="M4 20a8 8 0 0 1 16 0"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
             <span class="sidebar-label" data-i18n="navProfile">Profile</span>
           </button>
 
@@ -475,23 +481,16 @@
 
           <div class="profile-stats">
             <div class="profile-stat">
-              <span id="profile-likes-count" class="profile-stat-value">0</span>
-              <span class="profile-stat-label" data-i18n="profileLikes">Liked</span>
+              <span id="profile-students-count" class="profile-stat-value">0</span>
+              <span class="profile-stat-label" data-i18n="profileStudents">Students</span>
             </div>
             <div class="profile-stat">
-              <span id="profile-saves-count" class="profile-stat-value">0</span>
-              <span class="profile-stat-label" data-i18n="profileSaves">Saved</span>
+              <span id="profile-shorts-count" class="profile-stat-value">0</span>
+              <span class="profile-stat-label" data-i18n="profileTabShorts">Shorts</span>
             </div>
-          </div>
-
-          <div class="profile-details">
-            <div class="profile-row">
-              <span class="profile-row-label" data-i18n="emailLabel">Email</span>
-              <span id="profile-email" class="profile-row-value">—</span>
-            </div>
-            <div class="profile-row">
-              <span class="profile-row-label" data-i18n="dobLabel">Date of birth</span>
-              <span id="profile-dob" class="profile-row-value">—</span>
+            <div class="profile-stat">
+              <span id="profile-courses-count" class="profile-stat-value">0</span>
+              <span class="profile-stat-label" data-i18n="navCourses">Courses</span>
             </div>
           </div>
 
@@ -1200,6 +1199,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../supabase-config.js"></script>
-    <script src="../script.js?v=10"></script>
+    <script src="../script.js?v=11"></script>
   </body>
 </html>

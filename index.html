@@ -11,7 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css?v=15" />
+    <link rel="stylesheet" href="style.css?v=16" />
   </head>
   <body class="landing-page">
     <!-- LANDING VIEW -->
@@ -469,7 +469,7 @@
 
       <main id="feed" class="feed" aria-label="Self-improvement shorts"></main>
 
-      <!-- SEARCH PANEL (4 tabs: Shorts, Courses, Profiles, Domains) -->
+      <!-- SEARCH PANEL (3 tabs: Courses, Profiles, Hashtags) -->
       <section id="search-panel" class="app-panel app-panel-top" aria-label="Search results" hidden>
         <div class="search-content">
           <div class="search-tabs" role="tablist">
@@ -478,16 +478,6 @@
               class="search-tab active"
               role="tab"
               aria-selected="true"
-              data-search-tab="shorts"
-              data-i18n="profileTabShorts"
-            >
-              Shorts
-            </button>
-            <button
-              type="button"
-              class="search-tab"
-              role="tab"
-              aria-selected="false"
               data-search-tab="courses"
               data-i18n="navCourses"
             >
@@ -508,10 +498,10 @@
               class="search-tab"
               role="tab"
               aria-selected="false"
-              data-search-tab="domains"
-              data-i18n="searchTabDomains"
+              data-search-tab="hashtags"
+              data-i18n="searchTabHashtags"
             >
-              Domains
+              Hashtags
             </button>
           </div>
 
@@ -1382,6 +1372,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js"></script>
-    <script src="script.js?v=15"></script>
+    <script src="script.js?v=16"></script>
   </body>
 </html>

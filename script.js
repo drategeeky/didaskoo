@@ -60,13 +60,12 @@ const I18N = {
     coursesPlaceholder:
       'Structured bite-sized courses on habits, focus, learning, and communication are on the way.',
     searchPlaceholder: 'Search Didaskoo...',
-    searchNoResults: 'No shorts match your search.',
     searchTabProfiles: 'Profiles',
-    searchTabDomains: 'Domains',
+    searchTabHashtags: 'Hashtags',
     searchCoursesEmpty: 'No courses found yet.',
     searchProfilesEmpty: 'No profiles match your search.',
     searchProfilesLoading: 'Searching profiles...',
-    searchDomainsEmpty: 'No domains match your search.',
+    searchHashtagsEmpty: 'No hashtags match your search.',
     clearSearch: 'Clear search',
     showPassword: 'Show password',
     hidePassword: 'Hide password',
@@ -184,13 +183,12 @@ const I18N = {
     coursesPlaceholder:
       'Des mini-cours structurés sur les habitudes, la concentration, l’apprentissage et la communication arrivent bientôt.',
     searchPlaceholder: 'Rechercher sur Didaskoo...',
-    searchNoResults: 'Aucun short ne correspond à votre recherche.',
     searchTabProfiles: 'Profils',
-    searchTabDomains: 'Domaines',
+    searchTabHashtags: 'Hashtags',
     searchCoursesEmpty: 'Aucun cours trouvé pour le moment.',
     searchProfilesEmpty: 'Aucun profil ne correspond à votre recherche.',
     searchProfilesLoading: 'Recherche de profils...',
-    searchDomainsEmpty: 'Aucun domaine ne correspond à votre recherche.',
+    searchHashtagsEmpty: 'Aucun hashtag ne correspond à votre recherche.',
     clearSearch: 'Effacer la recherche',
     showPassword: 'Afficher le mot de passe',
     hidePassword: 'Masquer le mot de passe',
@@ -588,7 +586,7 @@ let isPasswordRecoveryMode = false;
 let lastRenderedFeedHtml = '';
 let activeFeedTab = 'feed';
 let lastNonSearchTab = 'feed';
-let activeSearchTab = 'shorts';
+let activeSearchTab = 'courses';
 let activeProfileSection = 'shorts';
 let currentProfile = null;
 let profileOwnShorts = [];
@@ -840,48 +838,17 @@ function getLocalizedShort(item) {
   return item;
 }
 
-function matchesSearchQuery(item, q) {
-  if (!q) return true;
-  const hay = [
-    item.topic,
-    item.kicker,
-    item.title,
-    item.lead,
-    item.action,
-    ...(Array.isArray(item.points) ? item.points : []),
-  ]
-    .join(' ')
-    .toLowerCase();
-  return hay.includes(q);
-}
-
 function renderFeed() {
-  const q = searchQuery.trim().toLowerCase();
-  const visibleItems = shorts
-    .map((rawItem) => getLocalizedShort(rawItem))
-    .filter((item) => matchesSearchQuery(item, q));
+  const visibleItems = shorts.map((rawItem) => getLocalizedShort(rawItem));
 
-  const html =
-    visibleItems.length === 0
-      ? `
-        <div class="feed-empty">
-          <div class="panel-card placeholder-card">
-            <h2 class="panel-title">${t('searchNoResults')}</h2>
-            <p class="panel-text">“${searchQuery.trim().replace(/[<>&"]/g, '')}”</p>
-            <button type="button" class="btn btn-primary panel-cta" data-clear-search>
-              ${t('clearSearch')}
-            </button>
-          </div>
-        </div>
-      `
-      : visibleItems
-          .map((item, idx) => {
-            const isLiked = likedIds.has(item.id);
-            const wasInit = initialLikedIds.has(item.id);
-            const count = Math.max(0, item.likes + (isLiked ? 1 : 0) - (wasInit ? 1 : 0));
-            const isSaved = savedIds.has(item.id);
+  const html = visibleItems
+    .map((item, idx) => {
+      const isLiked = likedIds.has(item.id);
+      const wasInit = initialLikedIds.has(item.id);
+      const count = Math.max(0, item.likes + (isLiked ? 1 : 0) - (wasInit ? 1 : 0));
+      const isSaved = savedIds.has(item.id);
 
-            return `
+      return `
         <section class="reel-slide" data-index="${idx}">
           <article class="reel-card" style="background: ${item.bg};" data-id="${item.id}">
             <div class="reel-top">
@@ -922,8 +889,8 @@ function renderFeed() {
           </article>
         </section>
       `;
-          })
-          .join('');
+    })
+    .join('');
 
   if (html === lastRenderedFeedHtml && feedEl.children.length > 0) {
     return;
@@ -1423,15 +1390,16 @@ function escapeHtml(text) {
     .replace(/"/g, '&quot;');
 }
 
-function getDomainsFromShorts() {
+function getHashtagsFromShorts() {
   const map = new Map();
   shorts.forEach((raw) => {
     const item = getLocalizedShort(raw);
-    const domain = String(item.topic || '')
+    const label = String(item.topic || '')
       .split('·')[0]
       .trim();
-    if (!domain) return;
-    map.set(domain, (map.get(domain) || 0) + 1);
+    if (!label) return;
+    const tag = `#${label.replace(/\s+/g, '')}`;
+    map.set(tag, (map.get(tag) || 0) + 1);
   });
   return Array.from(map.entries()).map(([name, count]) => ({ name, count }));
 }
@@ -1479,38 +1447,7 @@ function setActiveSearchTab(tab) {
 
 function renderSearchResults() {
   if (!searchResultsEl) return;
-  const q = searchQuery.trim().toLowerCase();
-
-  if (activeSearchTab === 'shorts') {
-    const items = shorts
-      .map((raw) => getLocalizedShort(raw))
-      .filter((item) => matchesSearchQuery(item, q));
-
-    if (items.length === 0) {
-      searchResultsEl.innerHTML = `<p class="search-empty">${escapeHtml(t('searchNoResults'))}</p>`;
-      return;
-    }
-
-    searchResultsEl.innerHTML = items
-      .map(
-        (item) => `
-          <button
-            type="button"
-            class="profile-short-item"
-            style="background: ${item.bg};"
-            data-search-open-short="${escapeHtml(item.id)}"
-          >
-            <span class="profile-short-meta">
-              <span>${escapeHtml(item.topic)}</span>
-              <span>${escapeHtml(item.kicker)}</span>
-            </span>
-            <span class="profile-short-title">${escapeHtml(item.title)}</span>
-          </button>
-        `
-      )
-      .join('');
-    return;
-  }
+  const q = searchQuery.trim().toLowerCase().replace(/^#/, '');
 
   if (activeSearchTab === 'courses') {
     searchResultsEl.innerHTML = `<p class="search-empty">${escapeHtml(t('searchCoursesEmpty'))}</p>`;
@@ -1550,27 +1487,23 @@ function renderSearchResults() {
     return;
   }
 
-  if (activeSearchTab === 'domains') {
-    const domains = getDomainsFromShorts().filter(
-      (d) => !q || d.name.toLowerCase().includes(q)
+  if (activeSearchTab === 'hashtags') {
+    const hashtags = getHashtagsFromShorts().filter(
+      (h) => !q || h.name.toLowerCase().includes(q)
     );
-    if (domains.length === 0) {
-      searchResultsEl.innerHTML = `<p class="search-empty">${escapeHtml(t('searchDomainsEmpty'))}</p>`;
+    if (hashtags.length === 0) {
+      searchResultsEl.innerHTML = `<p class="search-empty">${escapeHtml(t('searchHashtagsEmpty'))}</p>`;
       return;
     }
     searchResultsEl.innerHTML = `
       <div class="search-domain-grid">
-        ${domains
+        ${hashtags
           .map(
-            (d) => `
-              <button
-                type="button"
-                class="search-domain-card"
-                data-search-domain="${escapeHtml(d.name)}"
-              >
-                <span class="search-domain-name">${escapeHtml(d.name)}</span>
-                <span class="search-domain-count">${d.count} ${escapeHtml(t('profileTabShorts').toLowerCase())}</span>
-              </button>
+            (h) => `
+              <div class="search-domain-card">
+                <span class="search-domain-name">${escapeHtml(h.name)}</span>
+                <span class="search-domain-count">${h.count} ${escapeHtml(t('profileTabShorts').toLowerCase())}</span>
+              </div>
             `
           )
           .join('')}
@@ -2675,36 +2608,6 @@ document.querySelectorAll('[data-search-tab]').forEach((btn) => {
     setActiveSearchTab(btn.dataset.searchTab);
   });
 });
-
-if (searchResultsEl) {
-  searchResultsEl.addEventListener('click', (e) => {
-    const shortCard = e.target.closest('[data-search-open-short]');
-    if (shortCard) {
-      const shortId = shortCard.dataset.searchOpenShort;
-      searchQuery = '';
-      if (feedSearchInput) feedSearchInput.value = '';
-      if (feedSearchClear) feedSearchClear.hidden = true;
-      renderFeed();
-      setActiveFeedTab('feed');
-      const idx = shorts.findIndex((s) => s.id === shortId);
-      if (idx >= 0 && feedEl) {
-        requestAnimationFrame(() => {
-          feedEl.scrollTo({ top: idx * feedEl.clientHeight, behavior: 'auto' });
-        });
-      }
-      return;
-    }
-
-    const domainCard = e.target.closest('[data-search-domain]');
-    if (domainCard) {
-      const domainName = domainCard.dataset.searchDomain;
-      searchQuery = domainName;
-      if (feedSearchInput) feedSearchInput.value = domainName;
-      if (feedSearchClear) feedSearchClear.hidden = false;
-      setActiveSearchTab('shorts');
-    }
-  });
-}
 
 function redirectToApp() {
   const ua = navigator.userAgent || '';

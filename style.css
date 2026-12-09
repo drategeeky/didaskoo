@@ -1172,7 +1172,7 @@ body.landing-page {
   justify-content: center;
 }
 
-/* Search Panel (4 tabs: Shorts, Courses, Profiles, Domains) */
+/* Search Panel (3 tabs: Courses, Profiles, Hashtags) */
 .search-content {
   width: 100%;
   max-width: 560px;
@@ -1183,7 +1183,7 @@ body.landing-page {
 
 .search-tabs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 6px;
   padding: 4px;
   border-radius: 16px;

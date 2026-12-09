@@ -501,6 +501,9 @@ const searchSuggestionsBackdrop = document.getElementById('search-suggestions-ba
 const searchSuggestionsTray = document.getElementById('search-suggestions-tray');
 const searchSuggestionsListEl = document.getElementById('search-suggestions-list');
 const searchSuggestionsFooterEl = document.getElementById('search-suggestions-footer');
+const feedHashtagFilterEl = document.getElementById('feed-hashtag-filter');
+const feedHashtagFilterLabelEl = document.getElementById('feed-hashtag-filter-label');
+const feedHashtagFilterClearBtn = document.getElementById('feed-hashtag-filter-clear');
 const messagesPanel = document.getElementById('messages-panel');
 const notificationsPanel = document.getElementById('notifications-panel');
 const coursesPanel = document.getElementById('courses-panel');
@@ -603,6 +606,7 @@ let profileOwnCourses = [];
 let searchQuery = '';
 let searchSubmitted = false;
 let searchSuggestionsOpen = false;
+let activeHashtagFilter = null;
 let searchProfilesCache = [];
 let searchProfilesLastQuery = '';
 let searchProfilesLoading = false;
@@ -851,8 +855,63 @@ function getLocalizedShort(item) {
   return item;
 }
 
+function getShortHashtag(item) {
+  const label = String(item.topic || '')
+    .split('·')[0]
+    .trim();
+  return label ? `#${label.replace(/\s+/g, '')}` : '';
+}
+
+function updateFeedHashtagFilterUI() {
+  if (!feedHashtagFilterEl) return;
+  const visible = activeFeedTab === 'feed' && Boolean(activeHashtagFilter);
+  feedHashtagFilterEl.hidden = !visible;
+  if (visible && feedHashtagFilterLabelEl) {
+    feedHashtagFilterLabelEl.textContent = activeHashtagFilter;
+  }
+}
+
+function applyHashtagFilter(tag) {
+  const cleanTag = String(tag || '').trim();
+  if (!cleanTag) return;
+  activeHashtagFilter = cleanTag.startsWith('#') ? cleanTag : `#${cleanTag}`;
+  closeSearchSuggestionsTray();
+  if (feedTopbar) feedTopbar.classList.remove('search-open');
+  if (feedSearchInput && document.activeElement === feedSearchInput) {
+    feedSearchInput.blur();
+  }
+  searchQuery = '';
+  searchSubmitted = false;
+  clearTimeout(searchProfilesTimer);
+  searchProfilesToken++;
+  searchProfilesCache = [];
+  searchProfilesLastQuery = '';
+  searchProfilesLoading = false;
+  if (feedSearchInput) feedSearchInput.value = '';
+  if (feedSearchClear) feedSearchClear.hidden = true;
+  setActiveFeedTab('feed');
+  lastRenderedFeedHtml = '';
+  renderFeed();
+  if (feedEl) feedEl.scrollTop = 0;
+  updateFeedHashtagFilterUI();
+}
+
+function clearHashtagFilter() {
+  if (!activeHashtagFilter) return;
+  activeHashtagFilter = null;
+  updateFeedHashtagFilterUI();
+  lastRenderedFeedHtml = '';
+  renderFeed();
+  if (feedEl) feedEl.scrollTop = 0;
+}
+
 function renderFeed() {
-  const visibleItems = shorts.map((rawItem) => getLocalizedShort(rawItem));
+  const allItems = shorts.map((rawItem) => getLocalizedShort(rawItem));
+  const visibleItems = activeHashtagFilter
+    ? allItems.filter(
+        (item) => getShortHashtag(item).toLowerCase() === activeHashtagFilter.toLowerCase()
+      )
+    : allItems;
 
   const html = visibleItems
     .map((item, idx) => {
@@ -1407,11 +1466,8 @@ function getHashtagsFromShorts() {
   const map = new Map();
   shorts.forEach((raw) => {
     const item = getLocalizedShort(raw);
-    const label = String(item.topic || '')
-      .split('·')[0]
-      .trim();
-    if (!label) return;
-    const tag = `#${label.replace(/\s+/g, '')}`;
+    const tag = getShortHashtag(item);
+    if (!tag) return;
     map.set(tag, (map.get(tag) || 0) + 1);
   });
   return Array.from(map.entries()).map(([name, count]) => ({ name, count }));
@@ -1546,6 +1602,9 @@ function renderSearchSuggestionsTray() {
     .filter((c) => c.title && c.title.toLowerCase().includes(q))
     .slice(0, 5);
   const matchedProfiles = searchProfilesCache.slice(0, 6);
+  const matchedHashtags = getHashtagsFromShorts()
+    .filter((h) => !q || h.name.toLowerCase().includes(q))
+    .slice(0, 5);
   const listParts = [];
 
   if (matchedCourses.length > 0) {
@@ -1613,6 +1672,33 @@ function renderSearchSuggestionsTray() {
     listParts.push(
       `<p class="search-suggestion-status">${escapeHtml(t('searchSuggestionsLoading'))}</p>`
     );
+  }
+
+  if (matchedHashtags.length > 0) {
+    listParts.push(`
+      <div class="search-suggestion-group">
+        <span class="search-suggestion-heading">${escapeHtml(t('searchTabHashtags'))}</span>
+        ${matchedHashtags
+          .map(
+            (h) => `
+              <button
+                type="button"
+                class="search-suggestion-row"
+                data-suggest-hashtag="${escapeHtml(h.name)}"
+              >
+                <span class="search-suggestion-icon" aria-hidden="true">
+                  <span class="search-suggestion-hash">#</span>
+                </span>
+                <span class="search-profile-info">
+                  <span class="search-profile-name">${escapeHtml(h.name)}</span>
+                  <span class="search-domain-count">${h.count} ${escapeHtml(t('profileTabShorts').toLowerCase())}</span>
+                </span>
+              </button>
+            `
+          )
+          .join('')}
+      </div>
+    `);
   }
 
   searchSuggestionsListEl.innerHTML = listParts.join('');
@@ -1696,10 +1782,14 @@ function renderSearchResults() {
         ${hashtags
           .map(
             (h) => `
-              <div class="search-domain-card">
+              <button
+                type="button"
+                class="search-domain-card"
+                data-select-hashtag="${escapeHtml(h.name)}"
+              >
                 <span class="search-domain-name">${escapeHtml(h.name)}</span>
                 <span class="search-domain-count">${h.count} ${escapeHtml(t('profileTabShorts').toLowerCase())}</span>
-              </div>
+              </button>
             `
           )
           .join('')}
@@ -1734,6 +1824,7 @@ function setActiveFeedTab(tab) {
     renderUserProfile();
     setActiveProfileSection(activeProfileSection);
   }
+  updateFeedHashtagFilterUI();
   const highlightedTab = tab === 'edit-profile' ? 'profile' : tab;
   document.querySelectorAll('[data-feed-tab]').forEach((btn) => {
     const isActive = btn.dataset.feedTab === highlightedTab;
@@ -2732,6 +2823,7 @@ if (profileShortsList) {
     const card = e.target.closest('[data-open-short]');
     if (!card) return;
     const shortId = card.dataset.openShort;
+    if (activeHashtagFilter) clearHashtagFilter();
     if (searchQuery) clearFeedSearch();
     setActiveFeedTab('feed');
     const idx = shorts.findIndex((s) => s.id === shortId);
@@ -2767,6 +2859,10 @@ document.querySelectorAll('[data-feed-tab]').forEach((btn) => {
     const tab = btn.dataset.feedTab;
     if (tab === 'feed' && activeFeedTab === 'feed') {
       closeAppSidebar();
+      if (activeHashtagFilter) {
+        clearHashtagFilter();
+        return;
+      }
       refreshFeed(true);
       return;
     }
@@ -2864,11 +2960,30 @@ if (searchSuggestionsTray) {
       return;
     }
 
+    const hashtagBtn = e.target.closest('[data-suggest-hashtag]');
+    if (hashtagBtn) {
+      applyHashtagFilter(hashtagBtn.dataset.suggestHashtag || '');
+      return;
+    }
+
     const submitBtn = e.target.closest('[data-suggest-submit]');
     if (submitBtn) {
       submitFeedSearch();
     }
   });
+}
+
+if (searchResultsEl) {
+  searchResultsEl.addEventListener('click', (e) => {
+    const hashtagCard = e.target.closest('[data-select-hashtag]');
+    if (hashtagCard) {
+      applyHashtagFilter(hashtagCard.dataset.selectHashtag || '');
+    }
+  });
+}
+
+if (feedHashtagFilterClearBtn) {
+  feedHashtagFilterClearBtn.addEventListener('click', clearHashtagFilter);
 }
 
 function redirectToApp() {
@@ -3116,6 +3231,9 @@ document.querySelectorAll('[data-logo-action="feed"]').forEach((btn) => {
     closeAppSidebar();
     closeMobileSearch(true);
     if (!feedView.hidden) {
+      if (activeHashtagFilter) {
+        clearHashtagFilter();
+      }
       if (activeFeedTab !== 'feed') {
         setActiveFeedTab('feed');
       } else {

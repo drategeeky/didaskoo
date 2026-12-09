@@ -1252,6 +1252,15 @@ authForm.addEventListener('submit', async (e) => {
         showAuthMsg(identifier.includes('@') ? t('invalidEmail') : t('resetAccountNotFound'));
         return;
       }
+      const regCheck = await isEmailRegisteredWeb(resolved.email);
+      if (regCheck.error) {
+        showAuthMsg(regCheck.error);
+        return;
+      }
+      if (!regCheck.registered) {
+        showAuthMsg(t('resetAccountNotFound'));
+        return;
+      }
       const redirectTo =
         window.location.protocol === 'file:' ? undefined : `${window.location.origin}/`;
       const { error } = await sb.auth.resetPasswordForEmail(

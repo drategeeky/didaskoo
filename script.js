@@ -1239,6 +1239,7 @@ function renderFeed() {
     return;
   }
 
+  closeCommentsModal(true);
   const prevScrollTop = Math.max(0, feedEl.scrollTop);
   feedEl.style.scrollSnapType = 'none';
   feedEl.innerHTML = html;
@@ -1427,8 +1428,14 @@ async function loadReelCommentsWeb(reelId) {
   }
 }
 
+let commentsCloseTimer = null;
+
 function openCommentsModal(reelId) {
-  if (!commentsModal || !reelId) return;
+  if (!commentsModal || !reelId || !feedEl) return;
+  const targetCard = feedEl.querySelector(`.reel-card[data-id="${CSS.escape(reelId)}"]`);
+  if (!targetCard) return;
+
+  clearTimeout(commentsCloseTimer);
   activeCommentsReelId = reelId;
   commentsItems = [];
   const item = shorts.find((r) => r.id === reelId);
@@ -1439,17 +1446,43 @@ function openCommentsModal(reelId) {
     commentsInput.value = '';
     commentsInput.placeholder = t('commentsPlaceholder');
   }
+  commentsModal.classList.remove('open');
+  targetCard.appendChild(commentsModal);
   commentsModal.hidden = false;
+  feedEl.classList.add('comments-open');
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      if (activeCommentsReelId === reelId && commentsModal) {
+        commentsModal.classList.add('open');
+      }
+    });
+  });
   loadReelCommentsWeb(reelId);
 }
 
-function closeCommentsModal() {
+function closeCommentsModal(immediate = false) {
   if (!commentsModal) return;
+  clearTimeout(commentsCloseTimer);
   if (commentsInput && document.activeElement === commentsInput) {
     commentsInput.blur();
   }
-  commentsModal.hidden = true;
+  commentsModal.classList.remove('open');
+  if (feedEl) feedEl.classList.remove('comments-open');
   activeCommentsReelId = null;
+
+  const finalize = () => {
+    if (!commentsModal) return;
+    commentsModal.hidden = true;
+    if (commentsModal.parentElement && commentsModal.parentElement !== document.body) {
+      document.body.appendChild(commentsModal);
+    }
+  };
+
+  if (immediate || commentsModal.hidden) {
+    finalize();
+  } else {
+    commentsCloseTimer = setTimeout(finalize, 280);
+  }
 }
 
 async function deleteReelCommentWeb(commentId) {
@@ -2694,6 +2727,7 @@ function setActiveFeedTab(tab) {
   if (settingsPanel) settingsPanel.hidden = tab !== 'settings';
   if (tab !== 'feed') {
     hideFeedRefreshIndicator();
+    closeCommentsModal(true);
   }
   if (tab !== 'search') {
     closeMobileSearch(false);
@@ -4085,6 +4119,11 @@ function resetFeedPullTransform(animate = true) {
 feedEl.addEventListener(
   'touchstart',
   (e) => {
+    if (e.target && e.target.closest && e.target.closest('#comments-modal')) {
+      isPullTracking = false;
+      isPullDragging = false;
+      return;
+    }
     clearTimeout(pullResetTimer);
     if (feedView.hidden || isRefreshingFeed || feedEl.scrollTop > 1 || e.touches.length !== 1) {
       isPullTracking = false;
@@ -4174,6 +4213,7 @@ let wheelResetTimer = null;
 feedEl.addEventListener(
   'wheel',
   (e) => {
+    if (e.target && e.target.closest && e.target.closest('#comments-modal')) return;
     if (feedView.hidden || isRefreshingFeed) return;
     if (feedEl.scrollTop <= 1 && e.deltaY < 0) {
       if (Date.now() - lastFeedRefreshAt < 1500) return;
@@ -4239,6 +4279,7 @@ window.addEventListener('popstate', (e) => {
 
 // Like & Save toggles (synced to Supabase when signed in)
 feedEl.addEventListener('click', (e) => {
+  if (e.target.closest('#comments-modal')) return;
   if (e.target.closest('[data-clear-search]')) {
     clearFeedSearch();
     return;
@@ -4349,6 +4390,7 @@ feedEl.addEventListener('click', (e) => {
 });
 
 feedEl.addEventListener('dblclick', (e) => {
+  if (e.target.closest('#comments-modal')) return;
   const card = e.target.closest('.reel-card');
   if (!card || e.target.closest('button')) return;
 
@@ -4441,7 +4483,7 @@ window.addEventListener('keydown', (e) => {
       return;
     }
   }
-  if (feedView.hidden || activeFeedTab !== 'feed') return;
+  if (feedView.hidden || activeFeedTab !== 'feed' || activeCommentsReelId) return;
   if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
   e.preventDefault();
   const h = feedEl.clientHeight;

@@ -11,7 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="../style.css?v=34" />
+    <link rel="stylesheet" href="../style.css?v=35" />
   </head>
   <body class="landing-page">
     <!-- LANDING VIEW -->
@@ -1455,15 +1455,16 @@
       </div>
     </div>
 
-    <!-- COMMENTS MODAL / BOTTOM SHEET -->
-    <div id="comments-modal" class="modal comments-modal" hidden>
-      <div class="modal-backdrop" data-close-comments></div>
+    <!-- COMMENTS SLIDE-UP DRAWER (ATTACHED INSIDE ACTIVE SHORT CARD) -->
+    <div id="comments-modal" class="comments-drawer" hidden>
+      <div class="comments-backdrop" data-close-comments></div>
       <div
         class="comments-sheet"
         role="dialog"
         aria-modal="true"
         aria-labelledby="comments-modal-title"
       >
+        <div class="comments-handle" aria-hidden="true"></div>
         <div class="comments-header">
           <h2 id="comments-modal-title" class="comments-modal-title" data-i18n="commentsTitle">
             Comments
@@ -1504,6 +1505,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../supabase-config.js"></script>
-    <script src="../script.js?v=34"></script>
+    <script src="../script.js?v=35"></script>
   </body>
 </html>

@@ -618,6 +618,9 @@ function updateUrl(view, push) {
 }
 
 function showView(view, push = true) {
+  if (document.activeElement && typeof document.activeElement.blur === 'function') {
+    document.activeElement.blur();
+  }
   const isFeed = view === 'feed';
   const isSignup = view === 'signup';
   landingView.hidden = isFeed || isSignup;
@@ -976,6 +979,9 @@ function openAuthModal(mode) {
 }
 
 function closeAuthModal() {
+  if (document.activeElement && typeof document.activeElement.blur === 'function') {
+    document.activeElement.blur();
+  }
   authModal.hidden = true;
   if (authMode === 'reset') {
     isPasswordRecoveryMode = false;

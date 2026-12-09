@@ -1620,14 +1620,6 @@ body.landing-page {
   display: block;
 }
 
-.sidebar-brand {
-  display: none;
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--ink);
-}
-
 .sidebar-close {
   display: none;
   width: 34px;
@@ -3602,16 +3594,16 @@ body.landing-page {
   }
 
   .sidebar-top {
-    justify-content: space-between;
+    position: relative;
+    justify-content: center;
     padding-bottom: 12px;
     border-bottom: 1px solid var(--border);
   }
 
-  .sidebar-brand {
-    display: inline;
-  }
-
   .sidebar-close {
+    position: absolute;
+    right: 0;
+    top: 2px;
     display: inline-flex;
     align-items: center;
     justify-content: center;

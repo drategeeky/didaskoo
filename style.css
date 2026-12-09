@@ -752,6 +752,119 @@ body.landing-page {
   background: var(--surface);
 }
 
+.auth-input:disabled,
+.auth-input[readonly] {
+  background: #f1eef9;
+  border-color: var(--border);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.auth-input.input-valid {
+  border-color: #16a34a;
+}
+
+.auth-input.input-invalid {
+  border-color: #e11d48;
+}
+
+.auth-input[hidden] {
+  display: none;
+}
+
+/* ================= COMPLETE SIGN-UP VIEW ================= */
+.signup-back-btn {
+  border: none;
+  background: transparent;
+  font-family: var(--font-heading);
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 6px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  transition: color 0.16s ease, background 0.16s ease;
+}
+
+.signup-back-btn:hover {
+  color: var(--violet);
+  background: rgba(111, 81, 237, 0.08);
+}
+
+.signup-main {
+  min-height: 100dvh;
+  padding: calc(var(--header-h) + 32px) 20px 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.signup-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 26px;
+  padding: 32px 28px 28px;
+  box-shadow: 0 20px 54px rgba(23, 21, 42, 0.08);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.signup-title {
+  margin: 0 0 24px;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: center;
+}
+
+.signup-form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.field-group {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-label {
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  padding-left: 4px;
+}
+
+.field-status {
+  margin: 0;
+  padding-left: 4px;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.field-status[hidden] {
+  display: none;
+}
+
+.field-status-success {
+  color: #16a34a;
+}
+
+.field-status-error {
+  color: #e11d48;
+}
+
 .auth-message {
   margin: 2px 0 0;
   font-size: 13px;

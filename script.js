@@ -29,10 +29,31 @@ const I18N = {
     topHint: 'Top ↑',
     authTitleSignup: 'Create your account',
     authTitleSignin: 'Welcome back',
+    completeProfileTitle: 'Finish creating your account',
+    back: '← Back',
+    emailLabel: 'Email',
+    usernameLabel: 'Username',
+    usernamePlaceholder: 'Choose a username',
+    usernameChecking: 'Checking availability...',
+    usernameAvailable: 'Username is available',
+    usernameTaken: 'Username is already taken',
+    usernameInvalid: '3–24 characters: letters, numbers, . or _',
+    usernameCheckFailed: 'Could not verify username availability.',
+    nameLabel: 'Name',
+    namePlaceholder: 'Full name',
+    dobLabel: 'Date of birth',
+    passwordLabel: 'Password',
+    confirmPasswordLabel: 'Confirm password',
+    confirmPasswordPlaceholder: 'Confirm password',
     authSwitchToSignin: 'Already have an account? Sign in',
     authSwitchToSignup: 'New to Didaskoo? Create account',
     emailPlaceholder: 'Email',
     passwordPlaceholder: 'Password (min. 6 characters)',
+    invalidEmail: 'Please enter a valid email address.',
+    nameRequired: 'Please enter your name.',
+    dobInvalid: 'Please enter a valid date of birth.',
+    passwordTooShort: 'Password must be at least 6 characters.',
+    passwordsMismatch: 'Passwords do not match.',
     signupConfirm: 'Account created! Check your email to confirm, then sign in.',
     configMissing: 'Add your Supabase URL & key in supabase-config.js first.',
   },
@@ -65,10 +86,31 @@ const I18N = {
     topHint: 'Haut ↑',
     authTitleSignup: 'Créez votre compte',
     authTitleSignin: 'Bon retour',
+    completeProfileTitle: 'Finalisez votre compte',
+    back: '← Retour',
+    emailLabel: 'E-mail',
+    usernameLabel: 'Nom d’utilisateur',
+    usernamePlaceholder: 'Choisissez un nom d’utilisateur',
+    usernameChecking: 'Vérification en cours...',
+    usernameAvailable: 'Nom d’utilisateur disponible',
+    usernameTaken: 'Ce nom d’utilisateur est déjà pris',
+    usernameInvalid: '3 à 24 caractères : lettres, chiffres, . ou _',
+    usernameCheckFailed: 'Impossible de vérifier la disponibilité.',
+    nameLabel: 'Nom',
+    namePlaceholder: 'Nom complet',
+    dobLabel: 'Date de naissance',
+    passwordLabel: 'Mot de passe',
+    confirmPasswordLabel: 'Confirmer le mot de passe',
+    confirmPasswordPlaceholder: 'Confirmer le mot de passe',
     authSwitchToSignin: 'Déjà un compte ? Se connecter',
     authSwitchToSignup: 'Nouveau sur Didaskoo ? Créer un compte',
     emailPlaceholder: 'E-mail',
     passwordPlaceholder: 'Mot de passe (6 caractères min.)',
+    invalidEmail: 'Veuillez entrer une adresse e-mail valide.',
+    nameRequired: 'Veuillez entrer votre nom.',
+    dobInvalid: 'Veuillez entrer une date de naissance valide.',
+    passwordTooShort: 'Le mot de passe doit contenir au moins 6 caractères.',
+    passwordsMismatch: 'Les mots de passe ne correspondent pas.',
     signupConfirm: 'Compte créé ! Vérifiez votre e-mail pour confirmer, puis connectez-vous.',
     configMissing: 'Ajoutez votre URL et clé Supabase dans supabase-config.js.',
   },
@@ -301,6 +343,7 @@ const sb = isSupabaseConfigured
 
 const landingView = document.getElementById('landing-view');
 const feedView = document.getElementById('feed-view');
+const signupView = document.getElementById('signup-view');
 const feedEl = document.getElementById('feed');
 const signoutBtn = document.getElementById('signout-btn');
 const menuToggle = document.getElementById('menu-toggle');
@@ -315,12 +358,36 @@ const authMessage = document.getElementById('auth-message');
 const authSubmit = document.getElementById('auth-submit');
 const authSwitch = document.getElementById('auth-switch');
 
+const signupDetailsForm = document.getElementById('signup-details-form');
+const signupEmailInput = document.getElementById('signup-email');
+const signupUsernameInput = document.getElementById('signup-username');
+const signupUsernameStatus = document.getElementById('signup-username-status');
+const signupNameInput = document.getElementById('signup-name');
+const signupDobInput = document.getElementById('signup-dob');
+const signupPasswordInput = document.getElementById('signup-password');
+const signupConfirmPasswordInput = document.getElementById('signup-confirm-password');
+const signupPasswordStatus = document.getElementById('signup-password-status');
+const signupMessage = document.getElementById('signup-message');
+const signupSubmitBtn = document.getElementById('signup-submit');
+const signupGotoSigninBtn = document.getElementById('signup-goto-signin');
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const USERNAME_REGEX = /^[a-zA-Z0-9._]{3,24}$/;
+
 let shorts = DEFAULT_SHORTS.slice();
 let currentUser = null;
 let authMode = 'signup';
+let pendingSignupEmail = '';
+let usernameCheckState = 'idle';
+let usernameCheckTimer = null;
+let usernameCheckToken = 0;
 let likedIds = new Set();
 let initialLikedIds = new Set();
 let savedIds = new Set();
+
+if (signupDobInput) {
+  signupDobInput.max = new Date().toISOString().split('T')[0];
+}
 
 function t(key) {
   return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
@@ -392,6 +459,14 @@ function applyLanguage(lang, persist = false) {
 
   authEmail.placeholder = t('emailPlaceholder');
   authPassword.placeholder = t('passwordPlaceholder');
+  if (signupUsernameInput) signupUsernameInput.placeholder = t('usernamePlaceholder');
+  if (signupNameInput) signupNameInput.placeholder = t('namePlaceholder');
+  if (signupPasswordInput) signupPasswordInput.placeholder = t('passwordPlaceholder');
+  if (signupConfirmPasswordInput) {
+    signupConfirmPasswordInput.placeholder = t('confirmPasswordPlaceholder');
+  }
+  renderUsernameStatus();
+  updatePasswordMismatchUI();
   setAuthModalMode(authMode);
   document.title = feedView.hidden ? t('titleHome') : t('titleFeed');
   renderFeed();
@@ -475,8 +550,10 @@ function updateUrl(view, push) {
 
 function showView(view, push = true) {
   const isFeed = view === 'feed';
-  landingView.hidden = isFeed;
+  const isSignup = view === 'signup';
+  landingView.hidden = isFeed || isSignup;
   feedView.hidden = !isFeed;
+  if (signupView) signupView.hidden = !isSignup;
   document.body.className = isFeed ? 'feed-page' : 'landing-page';
   document.title = isFeed ? t('titleFeed') : t('titleHome');
 
@@ -486,7 +563,7 @@ function showView(view, push = true) {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
-  updateUrl(view, push);
+  updateUrl(isFeed ? 'feed' : 'landing', push);
 }
 
 function formatLikes(n) {
@@ -605,12 +682,99 @@ async function loadUserInteractions(userId) {
 
 function setAuthModalMode(mode) {
   authMode = mode;
-  authTitle.textContent = mode === 'signup' ? t('authTitleSignup') : t('authTitleSignin');
-  authSubmit.textContent = mode === 'signup' ? t('createAccount') : t('signIn');
-  authSwitch.textContent =
-    mode === 'signup' ? t('authSwitchToSignin') : t('authSwitchToSignup');
-  authPassword.autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
+  const isSignup = mode === 'signup';
+  authTitle.textContent = isSignup ? t('authTitleSignup') : t('authTitleSignin');
+  authSubmit.textContent = isSignup ? t('createAccount') : t('signIn');
+  authSwitch.textContent = isSignup ? t('authSwitchToSignin') : t('authSwitchToSignup');
+  authPassword.hidden = isSignup;
+  authPassword.required = !isSignup;
+  if (isSignup) {
+    authPassword.value = '';
+  } else {
+    authPassword.autocomplete = 'current-password';
+  }
   authMessage.hidden = true;
+}
+
+function renderUsernameStatus() {
+  if (!signupUsernameStatus || !signupUsernameInput) return;
+  signupUsernameInput.classList.remove('input-valid', 'input-invalid');
+  signupUsernameStatus.className = 'field-status';
+
+  if (usernameCheckState === 'idle') {
+    signupUsernameStatus.hidden = true;
+    signupUsernameStatus.textContent = '';
+    return;
+  }
+
+  signupUsernameStatus.hidden = false;
+  if (usernameCheckState === 'checking') {
+    signupUsernameStatus.textContent = t('usernameChecking');
+  } else if (usernameCheckState === 'available') {
+    signupUsernameStatus.classList.add('field-status-success');
+    signupUsernameStatus.textContent = `✓ ${t('usernameAvailable')}`;
+    signupUsernameInput.classList.add('input-valid');
+  } else if (usernameCheckState === 'taken') {
+    signupUsernameStatus.classList.add('field-status-error');
+    signupUsernameStatus.textContent = `✕ ${t('usernameTaken')}`;
+    signupUsernameInput.classList.add('input-invalid');
+  } else if (usernameCheckState === 'invalid') {
+    signupUsernameStatus.classList.add('field-status-error');
+    signupUsernameStatus.textContent = t('usernameInvalid');
+    signupUsernameInput.classList.add('input-invalid');
+  } else if (usernameCheckState === 'error') {
+    signupUsernameStatus.classList.add('field-status-error');
+    signupUsernameStatus.textContent = t('usernameCheckFailed');
+    signupUsernameInput.classList.add('input-invalid');
+  }
+}
+
+function updatePasswordMismatchUI() {
+  if (!signupPasswordStatus || !signupPasswordInput || !signupConfirmPasswordInput) return;
+  const mismatch =
+    signupConfirmPasswordInput.value.length > 0 &&
+    signupPasswordInput.value !== signupConfirmPasswordInput.value;
+  signupConfirmPasswordInput.classList.toggle('input-invalid', mismatch);
+  signupPasswordStatus.hidden = !mismatch;
+  signupPasswordStatus.textContent = mismatch ? t('passwordsMismatch') : '';
+}
+
+function showSignupMsg(text, isInfo = false) {
+  if (!signupMessage) return;
+  signupMessage.textContent = text;
+  signupMessage.className = isInfo ? 'auth-message info' : 'auth-message';
+  signupMessage.hidden = false;
+}
+
+async function checkUsernameAvailabilityWeb(username) {
+  if (!sb) {
+    return { available: null, error: 'CONFIG_MISSING' };
+  }
+  const { data, error } = await sb.rpc('is_username_available', {
+    candidate: username.trim(),
+  });
+  if (error) {
+    return { available: null, error: error.message };
+  }
+  return { available: Boolean(data) };
+}
+
+function openCompleteSignupPage(email) {
+  pendingSignupEmail = email;
+  if (signupEmailInput) signupEmailInput.value = email;
+  if (signupUsernameInput) signupUsernameInput.value = '';
+  if (signupNameInput) signupNameInput.value = '';
+  if (signupDobInput) signupDobInput.value = '';
+  if (signupPasswordInput) signupPasswordInput.value = '';
+  if (signupConfirmPasswordInput) signupConfirmPasswordInput.value = '';
+  if (signupMessage) signupMessage.hidden = true;
+  if (signupGotoSigninBtn) signupGotoSigninBtn.hidden = true;
+  usernameCheckState = 'idle';
+  renderUsernameStatus();
+  updatePasswordMismatchUI();
+  closeAuthModal();
+  showView('signup', false);
+  if (signupUsernameInput) signupUsernameInput.focus();
 }
 
 function openAuthModal(mode) {
@@ -788,40 +952,191 @@ oauthButtons.forEach((btn) => {
 
 authForm.addEventListener('submit', async (e) => {
   e.preventDefault();
+  const email = authEmail.value.trim();
+
+  if (authMode === 'signup') {
+    if (!EMAIL_REGEX.test(email)) {
+      showAuthMsg(t('invalidEmail'));
+      return;
+    }
+    openCompleteSignupPage(email);
+    return;
+  }
+
   if (!sb) {
     showAuthMsg(t('configMissing'));
     return;
   }
 
-  const email = authEmail.value.trim();
   const password = authPassword.value;
   authSubmit.disabled = true;
   authMessage.hidden = true;
 
   try {
-    if (authMode === 'signup') {
-      const { data, error } = await sb.auth.signUp({ email, password });
-      if (error) {
-        showAuthMsg(error.message);
-      } else if (data.session) {
-        closeAuthModal();
-        showView('feed', true);
-      } else {
-        showAuthMsg(t('signupConfirm'), true);
-      }
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) {
+      showAuthMsg(error.message);
     } else {
-      const { error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) {
-        showAuthMsg(error.message);
-      } else {
-        closeAuthModal();
-        showView('feed', true);
-      }
+      closeAuthModal();
+      showView('feed', true);
     }
   } finally {
     authSubmit.disabled = false;
   }
 });
+
+document.querySelectorAll('[data-signup-back]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    showView('landing', false);
+    authEmail.value = pendingSignupEmail;
+    openAuthModal('signup');
+  });
+});
+
+if (signupGotoSigninBtn) {
+  signupGotoSigninBtn.addEventListener('click', () => {
+    showView('landing', false);
+    authEmail.value = pendingSignupEmail;
+    openAuthModal('signin');
+  });
+}
+
+if (signupUsernameInput) {
+  signupUsernameInput.addEventListener('input', () => {
+    clearTimeout(usernameCheckTimer);
+    const trimmed = signupUsernameInput.value.trim();
+    if (!trimmed) {
+      usernameCheckState = 'idle';
+      renderUsernameStatus();
+      return;
+    }
+    if (!USERNAME_REGEX.test(trimmed)) {
+      usernameCheckState = 'invalid';
+      renderUsernameStatus();
+      return;
+    }
+
+    usernameCheckState = 'checking';
+    renderUsernameStatus();
+    const myToken = ++usernameCheckToken;
+
+    usernameCheckTimer = setTimeout(async () => {
+      const res = await checkUsernameAvailabilityWeb(trimmed);
+      if (myToken !== usernameCheckToken) return;
+      if (res.available === true) {
+        usernameCheckState = 'available';
+      } else if (res.available === false) {
+        usernameCheckState = 'taken';
+      } else {
+        usernameCheckState = 'error';
+      }
+      renderUsernameStatus();
+    }, 400);
+  });
+}
+
+if (signupPasswordInput && signupConfirmPasswordInput) {
+  signupPasswordInput.addEventListener('input', updatePasswordMismatchUI);
+  signupConfirmPasswordInput.addEventListener('input', updatePasswordMismatchUI);
+}
+
+if (signupDetailsForm) {
+  signupDetailsForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (signupMessage) signupMessage.hidden = true;
+    if (signupGotoSigninBtn) signupGotoSigninBtn.hidden = true;
+
+    if (!sb) {
+      showSignupMsg(t('configMissing'));
+      return;
+    }
+
+    const email = pendingSignupEmail.trim();
+    const username = signupUsernameInput.value.trim();
+    const fullName = signupNameInput.value.trim();
+    const dob = signupDobInput.value.trim();
+    const password = signupPasswordInput.value;
+    const confirmPassword = signupConfirmPasswordInput.value;
+
+    if (!USERNAME_REGEX.test(username)) {
+      usernameCheckState = 'invalid';
+      renderUsernameStatus();
+      showSignupMsg(t('usernameInvalid'));
+      return;
+    }
+
+    if (!fullName) {
+      showSignupMsg(t('nameRequired'));
+      return;
+    }
+
+    const todayIso = new Date().toISOString().split('T')[0];
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dob) || dob < '1900-01-01' || dob > todayIso) {
+      showSignupMsg(t('dobInvalid'));
+      return;
+    }
+
+    if (password.length < 6) {
+      showSignupMsg(t('passwordTooShort'));
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      updatePasswordMismatchUI();
+      showSignupMsg(t('passwordsMismatch'));
+      return;
+    }
+
+    signupSubmitBtn.disabled = true;
+    try {
+      const check = await checkUsernameAvailabilityWeb(username);
+      if (check.available === false) {
+        usernameCheckState = 'taken';
+        renderUsernameStatus();
+        showSignupMsg(t('usernameTaken'));
+        return;
+      }
+      if (check.available === null) {
+        usernameCheckState = 'error';
+        renderUsernameStatus();
+        showSignupMsg(t('usernameCheckFailed'));
+        return;
+      }
+      usernameCheckState = 'available';
+      renderUsernameStatus();
+
+      const { data, error } = await sb.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            username,
+            full_name: fullName,
+            date_of_birth: dob,
+          },
+        },
+      });
+
+      if (error) {
+        const msg = error.message || '';
+        if (msg.toLowerCase().includes('username') || msg.toLowerCase().includes('unique')) {
+          usernameCheckState = 'taken';
+          renderUsernameStatus();
+          showSignupMsg(t('usernameTaken'));
+        } else {
+          showSignupMsg(msg);
+        }
+      } else if (data.session) {
+        showView('feed', true);
+      } else {
+        showSignupMsg(t('signupConfirm'), true);
+        if (signupGotoSigninBtn) signupGotoSigninBtn.hidden = false;
+      }
+    } finally {
+      signupSubmitBtn.disabled = false;
+    }
+  });
+}
 
 if (signoutBtn) {
   signoutBtn.addEventListener('click', async () => {

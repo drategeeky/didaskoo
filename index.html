@@ -192,6 +192,172 @@
       <main id="feed" class="feed" aria-label="Self-improvement shorts"></main>
     </div>
 
+    <!-- COMPLETE SIGN-UP VIEW -->
+    <div id="signup-view" hidden>
+      <header class="topbar">
+        <div class="topbar-side">
+          <button type="button" class="signup-back-btn" data-signup-back data-i18n="back">
+            ← Back
+          </button>
+        </div>
+        <button type="button" class="logo-wrap logo-btn" data-open-landing aria-label="Didaskoo Home">
+          <img src="assets/icon-glasses.png" alt="Didaskoo icon" />
+        </button>
+        <div class="topbar-side topbar-right">
+          <div class="lang-dropdown" data-lang-dropdown>
+            <button
+              type="button"
+              class="lang-trigger lang-trigger-compact"
+              data-lang-trigger
+              aria-haspopup="listbox"
+              aria-expanded="false"
+              aria-label="Select language"
+            >
+              <span class="lang-flag" data-lang-flag aria-hidden="true">
+                <svg class="flag-icon" viewBox="0 0 60 40" aria-hidden="true">
+                  <rect width="60" height="40" fill="#012169" />
+                  <path d="M0,0 L60,40 M60,0 L0,40" stroke="#FFFFFF" stroke-width="8" />
+                  <path d="M0,0 L60,40 M60,0 L0,40" stroke="#C8102E" stroke-width="4" />
+                  <path d="M30,0 V40 M0,20 H60" stroke="#FFFFFF" stroke-width="13" />
+                  <path d="M30,0 V40 M0,20 H60" stroke="#C8102E" stroke-width="7.5" />
+                </svg>
+              </span>
+              <span class="lang-code" data-lang-code>EN</span>
+              <svg class="lang-chevron" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                <path
+                  d="M2.5 4.5 6 8l3.5-3.5"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+            <div class="lang-menu" role="listbox" hidden>
+              <button type="button" class="lang-option" role="option" data-lang-select="en">
+                <span class="lang-flag" aria-hidden="true">
+                  <svg class="flag-icon" viewBox="0 0 60 40" aria-hidden="true">
+                    <rect width="60" height="40" fill="#012169" />
+                    <path d="M0,0 L60,40 M60,0 L0,40" stroke="#FFFFFF" stroke-width="8" />
+                    <path d="M0,0 L60,40 M60,0 L0,40" stroke="#C8102E" stroke-width="4" />
+                    <path d="M30,0 V40 M0,20 H60" stroke="#FFFFFF" stroke-width="13" />
+                    <path d="M30,0 V40 M0,20 H60" stroke="#C8102E" stroke-width="7.5" />
+                  </svg>
+                </span>
+                <span>English</span>
+              </button>
+              <button type="button" class="lang-option" role="option" data-lang-select="fr">
+                <span class="lang-flag" aria-hidden="true">
+                  <svg class="flag-icon" viewBox="0 0 3 2" aria-hidden="true">
+                    <rect width="1" height="2" x="0" fill="#002654" />
+                    <rect width="1" height="2" x="1" fill="#FFFFFF" />
+                    <rect width="1" height="2" x="2" fill="#CE1126" />
+                  </svg>
+                </span>
+                <span>Français</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="signup-main">
+        <div class="signup-card">
+          <h1 class="signup-title" data-i18n="completeProfileTitle">Finish creating your account</h1>
+
+          <form id="signup-details-form" class="signup-form" novalidate>
+            <div class="field-group">
+              <label for="signup-email" class="field-label" data-i18n="emailLabel">Email</label>
+              <input
+                type="email"
+                id="signup-email"
+                class="auth-input"
+                readonly
+                disabled
+                aria-readonly="true"
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="signup-username" class="field-label" data-i18n="usernameLabel">Username</label>
+              <input
+                type="text"
+                id="signup-username"
+                class="auth-input"
+                placeholder="Choose a username"
+                autocomplete="username"
+                maxlength="24"
+                required
+              />
+              <p id="signup-username-status" class="field-status" hidden></p>
+            </div>
+
+            <div class="field-group">
+              <label for="signup-name" class="field-label" data-i18n="nameLabel">Name</label>
+              <input
+                type="text"
+                id="signup-name"
+                class="auth-input"
+                placeholder="Full name"
+                autocomplete="name"
+                required
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="signup-dob" class="field-label" data-i18n="dobLabel">Date of birth</label>
+              <input
+                type="date"
+                id="signup-dob"
+                class="auth-input"
+                min="1900-01-01"
+                required
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="signup-password" class="field-label" data-i18n="passwordLabel">Password</label>
+              <input
+                type="password"
+                id="signup-password"
+                class="auth-input"
+                placeholder="Password (min. 6 characters)"
+                autocomplete="new-password"
+                minlength="6"
+                required
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="signup-confirm-password" class="field-label" data-i18n="confirmPasswordLabel">
+                Confirm password
+              </label>
+              <input
+                type="password"
+                id="signup-confirm-password"
+                class="auth-input"
+                placeholder="Confirm password"
+                autocomplete="new-password"
+                minlength="6"
+                required
+              />
+              <p id="signup-password-status" class="field-status field-status-error" hidden></p>
+            </div>
+
+            <p id="signup-message" class="auth-message" hidden></p>
+
+            <button type="submit" id="signup-submit" class="btn btn-primary auth-submit" data-i18n="createAccount">
+              Create account
+            </button>
+
+            <button type="button" id="signup-goto-signin" class="auth-link" data-i18n="signIn" hidden>
+              Sign in
+            </button>
+          </form>
+        </div>
+      </main>
+    </div>
+
     <!-- AUTH MODAL -->
     <div id="auth-modal" class="auth-backdrop" hidden>
       <div class="auth-card" role="dialog" aria-modal="true" aria-labelledby="auth-title">

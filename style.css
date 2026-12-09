@@ -681,6 +681,39 @@ body.landing-page {
   text-align: center;
 }
 
+.auth-subtitle {
+  margin: -10px 0 18px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: center;
+}
+
+.auth-subtitle[hidden],
+.auth-oauth[hidden],
+.auth-divider[hidden],
+.auth-forgot-link[hidden] {
+  display: none;
+}
+
+.auth-forgot-link {
+  align-self: flex-end;
+  margin-top: -4px;
+  padding: 2px 4px;
+  border: none;
+  background: transparent;
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--violet);
+  cursor: pointer;
+  transition: opacity 0.16s ease;
+}
+
+.auth-forgot-link:hover {
+  opacity: 0.8;
+}
+
 .auth-oauth {
   width: 100%;
   display: flex;

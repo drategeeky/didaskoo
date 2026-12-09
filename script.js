@@ -35,6 +35,20 @@ const I18N = {
     topHint: 'Top ↑',
     authTitleSignup: 'Create your account',
     authTitleSignin: 'Welcome back',
+    authTitleForgot: 'Reset your password',
+    authSubtitleForgot: 'Enter your email or username and we’ll send you a reset link.',
+    authTitleReset: 'Set a new password',
+    authSubtitleReset: 'Choose a new password for your Didaskoo account.',
+    forgotPassword: 'Forgot password?',
+    sendResetLink: 'Send reset link',
+    updatePassword: 'Update password',
+    backToSignin: 'Back to sign in',
+    newPasswordPlaceholder: 'New password (min. 6 characters)',
+    confirmNewPasswordPlaceholder: 'Confirm new password',
+    resetEmailSent: 'Check your email for a password reset link.',
+    resetAccountNotFound: 'No account found with that email or username.',
+    passwordUpdated: 'Password updated! Signing you in...',
+    emailAlreadyRegistered: 'This email is already registered. Try signing in instead.',
     completeProfileTitle: 'Finish creating your account',
     back: '← Back',
     emailLabel: 'Email',
@@ -100,6 +114,20 @@ const I18N = {
     topHint: 'Haut ↑',
     authTitleSignup: 'Créez votre compte',
     authTitleSignin: 'Bon retour',
+    authTitleForgot: 'Réinitialiser le mot de passe',
+    authSubtitleForgot: 'Entrez votre e-mail ou nom d’utilisateur pour recevoir un lien de réinitialisation.',
+    authTitleReset: 'Nouveau mot de passe',
+    authSubtitleReset: 'Choisissez un nouveau mot de passe pour votre compte Didaskoo.',
+    forgotPassword: 'Mot de passe oublié ?',
+    sendResetLink: 'Envoyer le lien',
+    updatePassword: 'Mettre à jour le mot de passe',
+    backToSignin: 'Retour à la connexion',
+    newPasswordPlaceholder: 'Nouveau mot de passe (6 caractères min.)',
+    confirmNewPasswordPlaceholder: 'Confirmer le nouveau mot de passe',
+    resetEmailSent: 'Vérifiez votre e-mail pour le lien de réinitialisation.',
+    resetAccountNotFound: 'Aucun compte trouvé avec cet e-mail ou nom d’utilisateur.',
+    passwordUpdated: 'Mot de passe mis à jour ! Connexion en cours...',
+    emailAlreadyRegistered: 'Cette adresse e-mail est déjà utilisée. Essayez de vous connecter.',
     completeProfileTitle: 'Finalisez votre compte',
     back: '← Retour',
     emailLabel: 'E-mail',
@@ -376,10 +404,16 @@ const APP_REDIRECT_CONFIG = {
 
 const authModal = document.getElementById('auth-modal');
 const authTitle = document.getElementById('auth-title');
+const authSubtitle = document.getElementById('auth-subtitle');
+const authOauth = document.getElementById('auth-oauth');
+const authDivider = document.getElementById('auth-divider');
 const authForm = document.getElementById('auth-form');
 const authEmail = document.getElementById('auth-email');
 const authPasswordWrap = document.getElementById('auth-password-wrap');
 const authPassword = document.getElementById('auth-password');
+const authConfirmPasswordWrap = document.getElementById('auth-confirm-password-wrap');
+const authConfirmPassword = document.getElementById('auth-confirm-password');
+const authForgot = document.getElementById('auth-forgot');
 const authMessage = document.getElementById('auth-message');
 const authSubmit = document.getElementById('auth-submit');
 const authSwitch = document.getElementById('auth-switch');
@@ -412,6 +446,7 @@ let initialLikedIds = new Set();
 let savedIds = new Set();
 let isRefreshingFeed = false;
 let lastFeedRefreshAt = 0;
+let isPasswordRecoveryMode = false;
 
 if (signupDobInput) {
   signupDobInput.max = new Date().toISOString().split('T')[0];
@@ -752,20 +787,71 @@ document.querySelectorAll('[data-password-toggle]').forEach((btn) => {
 function setAuthModalMode(mode) {
   authMode = mode;
   const isSignup = mode === 'signup';
-  authTitle.textContent = isSignup ? t('authTitleSignup') : t('authTitleSignin');
-  authSubmit.textContent = isSignup ? t('createAccount') : t('signIn');
-  authSwitch.textContent = isSignup ? t('authSwitchToSignin') : t('authSwitchToSignup');
+  const isSignin = mode === 'signin';
+  const isForgot = mode === 'forgot';
+  const isReset = mode === 'reset';
+
+  if (isSignup) {
+    authTitle.textContent = t('authTitleSignup');
+    authSubmit.textContent = t('createAccount');
+    authSwitch.textContent = t('authSwitchToSignin');
+  } else if (isSignin) {
+    authTitle.textContent = t('authTitleSignin');
+    authSubmit.textContent = t('signIn');
+    authSwitch.textContent = t('authSwitchToSignup');
+  } else if (isForgot) {
+    authTitle.textContent = t('authTitleForgot');
+    authSubmit.textContent = t('sendResetLink');
+    authSwitch.textContent = t('backToSignin');
+  } else if (isReset) {
+    authTitle.textContent = t('authTitleReset');
+    authSubmit.textContent = t('updatePassword');
+    authSwitch.textContent = t('backToSignin');
+  }
+
+  if (authSubtitle) {
+    if (isForgot) {
+      authSubtitle.textContent = t('authSubtitleForgot');
+      authSubtitle.hidden = false;
+    } else if (isReset) {
+      authSubtitle.textContent = t('authSubtitleReset');
+      authSubtitle.hidden = false;
+    } else {
+      authSubtitle.textContent = '';
+      authSubtitle.hidden = true;
+    }
+  }
+
+  const showOauth = isSignup || isSignin;
+  if (authOauth) authOauth.hidden = !showOauth;
+  if (authDivider) authDivider.hidden = !showOauth;
+
+  authEmail.hidden = isReset;
+  authEmail.required = !isReset;
   authEmail.type = isSignup ? 'email' : 'text';
   authEmail.autocomplete = isSignup ? 'email' : 'username';
   authEmail.placeholder = isSignup ? t('emailPlaceholder') : t('emailOrUsernamePlaceholder');
-  if (authPasswordWrap) authPasswordWrap.hidden = isSignup;
-  authPassword.hidden = isSignup;
-  authPassword.required = !isSignup;
-  resetPasswordVisibility(['auth-password']);
-  if (isSignup) {
+
+  const showPassword = isSignin || isReset;
+  if (authPasswordWrap) authPasswordWrap.hidden = !showPassword;
+  authPassword.hidden = !showPassword;
+  authPassword.required = showPassword;
+  authPassword.placeholder = isReset ? t('newPasswordPlaceholder') : t('passwordPlaceholder');
+  authPassword.autocomplete = isReset ? 'new-password' : 'current-password';
+
+  if (authConfirmPasswordWrap) authConfirmPasswordWrap.hidden = !isReset;
+  if (authConfirmPassword) {
+    authConfirmPassword.hidden = !isReset;
+    authConfirmPassword.required = isReset;
+    authConfirmPassword.placeholder = t('confirmNewPasswordPlaceholder');
+    if (!isReset) authConfirmPassword.value = '';
+  }
+
+  if (authForgot) authForgot.hidden = !isSignin;
+
+  resetPasswordVisibility(['auth-password', 'auth-confirm-password']);
+  if (!showPassword) {
     authPassword.value = '';
-  } else {
-    authPassword.autocomplete = 'current-password';
   }
   authMessage.hidden = true;
 }
@@ -853,17 +939,24 @@ function openCompleteSignupPage(email) {
 }
 
 function openAuthModal(mode) {
-  if (currentUser) {
+  if (currentUser && mode !== 'reset') {
     showView('feed', true);
     return;
   }
   setAuthModalMode(mode);
   authModal.hidden = false;
-  authEmail.focus();
+  if (mode === 'reset') {
+    authPassword.focus();
+  } else {
+    authEmail.focus();
+  }
 }
 
 function closeAuthModal() {
   authModal.hidden = true;
+  if (authMode === 'reset') {
+    isPasswordRecoveryMode = false;
+  }
 }
 
 function showAuthMsg(text, isInfo = false) {
@@ -902,10 +995,20 @@ function getOAuthCallbackError() {
   );
 }
 
+function isPasswordRecoveryCallback() {
+  const search = new URLSearchParams(window.location.search);
+  const hash = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+  return search.get('type') === 'recovery' || hash.get('type') === 'recovery';
+}
+
 // Initial language + route setup (preserve URL params until Supabase parses any OAuth callback)
 const initialRequestedView = getViewFromPath();
 const initialOAuthCallback = hasOAuthCallbackParams();
 const initialOAuthError = getOAuthCallbackError();
+const initialRecoveryCallback = isPasswordRecoveryCallback();
+if (initialRecoveryCallback) {
+  isPasswordRecoveryMode = true;
+}
 
 if (!initialOAuthCallback) {
   showView('landing', false);
@@ -923,6 +1026,11 @@ if (sb) {
   sb.auth.getSession().then(({ data }) => {
     const user = data && data.session ? data.session.user : null;
     updateUserUI(user);
+    if (isPasswordRecoveryMode) {
+      showView('landing', false);
+      openAuthModal('reset');
+      return;
+    }
     if (user) {
       loadUserInteractions(user.id);
       if (initialRequestedView === 'feed' || initialOAuthCallback) {
@@ -942,7 +1050,13 @@ if (sb) {
     const user = session ? session.user : null;
     updateUserUI(user);
     loadUserInteractions(user ? user.id : null);
-    if (user && (event === 'SIGNED_IN' || !authModal.hidden)) {
+    if (event === 'PASSWORD_RECOVERY') {
+      isPasswordRecoveryMode = true;
+      showView('landing', false);
+      openAuthModal('reset');
+      return;
+    }
+    if (user && !isPasswordRecoveryMode && (event === 'SIGNED_IN' || !authModal.hidden)) {
       closeAuthModal();
       showView('feed', false);
     } else if (!user && !feedView.hidden) {
@@ -985,8 +1099,21 @@ authModal.addEventListener('click', (e) => {
 });
 
 authSwitch.addEventListener('click', () => {
+  if (authMode === 'forgot' || authMode === 'reset') {
+    isPasswordRecoveryMode = false;
+    setAuthModalMode('signin');
+    authEmail.focus();
+    return;
+  }
   setAuthModalMode(authMode === 'signup' ? 'signin' : 'signup');
 });
+
+if (authForgot) {
+  authForgot.addEventListener('click', () => {
+    setAuthModalMode('forgot');
+    authEmail.focus();
+  });
+}
 
 const oauthButtons = document.querySelectorAll('[data-oauth-provider]');
 oauthButtons.forEach((btn) => {
@@ -1041,6 +1168,15 @@ async function resolveEmailForSignInWeb(identifier) {
   return { email: typeof data === 'string' && data.length > 0 ? data : null };
 }
 
+async function isEmailRegisteredWeb(email) {
+  if (!sb) return { registered: false };
+  const { data, error } = await sb.rpc('is_email_registered', {
+    candidate: email.trim(),
+  });
+  if (error) return { registered: false, error: error.message };
+  return { registered: Boolean(data) };
+}
+
 authForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const identifier = authEmail.value.trim();
@@ -1050,12 +1186,86 @@ authForm.addEventListener('submit', async (e) => {
       showAuthMsg(t('invalidEmail'));
       return;
     }
+    if (sb) {
+      authSubmit.disabled = true;
+      authMessage.hidden = true;
+      try {
+        const res = await isEmailRegisteredWeb(identifier);
+        if (res.registered) {
+          showAuthMsg(t('emailAlreadyRegistered'));
+          return;
+        }
+      } finally {
+        authSubmit.disabled = false;
+      }
+    }
     openCompleteSignupPage(identifier);
     return;
   }
 
   if (!sb) {
     showAuthMsg(t('configMissing'));
+    return;
+  }
+
+  if (authMode === 'forgot') {
+    if (!identifier) {
+      showAuthMsg(t('invalidEmail'));
+      return;
+    }
+    authSubmit.disabled = true;
+    authMessage.hidden = true;
+    try {
+      const resolved = await resolveEmailForSignInWeb(identifier);
+      if (!resolved.email || !EMAIL_REGEX.test(resolved.email)) {
+        showAuthMsg(identifier.includes('@') ? t('invalidEmail') : t('resetAccountNotFound'));
+        return;
+      }
+      const redirectTo =
+        window.location.protocol === 'file:' ? undefined : `${window.location.origin}/`;
+      const { error } = await sb.auth.resetPasswordForEmail(
+        resolved.email,
+        redirectTo ? { redirectTo } : undefined
+      );
+      if (error) {
+        showAuthMsg(error.message);
+      } else {
+        showAuthMsg(t('resetEmailSent'), true);
+      }
+    } finally {
+      authSubmit.disabled = false;
+    }
+    return;
+  }
+
+  if (authMode === 'reset') {
+    const newPassword = authPassword.value;
+    const confirmNewPassword = authConfirmPassword ? authConfirmPassword.value : '';
+    if (newPassword.length < 6) {
+      showAuthMsg(t('passwordTooShort'));
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      showAuthMsg(t('passwordsMismatch'));
+      return;
+    }
+    authSubmit.disabled = true;
+    authMessage.hidden = true;
+    try {
+      const { error } = await sb.auth.updateUser({ password: newPassword });
+      if (error) {
+        showAuthMsg(error.message);
+      } else {
+        isPasswordRecoveryMode = false;
+        showAuthMsg(t('passwordUpdated'), true);
+        setTimeout(() => {
+          closeAuthModal();
+          showView('feed', true);
+        }, 700);
+      }
+    } finally {
+      authSubmit.disabled = false;
+    }
     return;
   }
 
@@ -1219,13 +1429,29 @@ if (signupDetailsForm) {
 
       if (error) {
         const msg = error.message || '';
-        if (msg.toLowerCase().includes('username') || msg.toLowerCase().includes('unique')) {
+        const lowerMsg = msg.toLowerCase();
+        if (
+          error.code === 'user_already_exists' ||
+          lowerMsg.includes('already registered') ||
+          lowerMsg.includes('already exists')
+        ) {
+          showSignupMsg(t('emailAlreadyRegistered'));
+          if (signupGotoSigninBtn) signupGotoSigninBtn.hidden = false;
+        } else if (lowerMsg.includes('username') || lowerMsg.includes('unique')) {
           usernameCheckState = 'taken';
           renderUsernameStatus();
           showSignupMsg(t('usernameTaken'));
         } else {
           showSignupMsg(msg);
         }
+      } else if (
+        !data.session &&
+        data.user &&
+        Array.isArray(data.user.identities) &&
+        data.user.identities.length === 0
+      ) {
+        showSignupMsg(t('emailAlreadyRegistered'));
+        if (signupGotoSigninBtn) signupGotoSigninBtn.hidden = false;
       } else if (data.session) {
         showView('feed', true);
       } else {

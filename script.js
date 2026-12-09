@@ -49,6 +49,8 @@ const I18N = {
     avatarUploadFailed: 'Could not update profile picture.',
     profileShortsEmpty: 'No shorts posted yet.',
     profileCoursesEmpty: 'No courses published yet.',
+    profileTabSaved: 'Saved',
+    profileSavedEmpty: 'No saved shorts yet.',
     comingSoon: 'Coming soon',
     backToFeed: 'Back to Shorts',
     profileStudents: 'Students',
@@ -183,6 +185,8 @@ const I18N = {
     avatarUploadFailed: 'Impossible de mettre à jour la photo de profil.',
     profileShortsEmpty: 'Aucun short publié pour le moment.',
     profileCoursesEmpty: 'Aucun cours publié pour le moment.',
+    profileTabSaved: 'Enregistrés',
+    profileSavedEmpty: 'Aucun short enregistré pour le moment.',
     comingSoon: 'Bientôt disponible',
     backToFeed: 'Retour aux Shorts',
     profileStudents: 'Élèves',
@@ -561,8 +565,11 @@ const profileEditCancelBtn = document.getElementById('profile-edit-cancel');
 const profileEditSaveBtn = document.getElementById('profile-edit-save');
 const profileShortsSection = document.getElementById('profile-shorts-section');
 const profileCoursesSection = document.getElementById('profile-courses-section');
+const profileSavedSection = document.getElementById('profile-saved-section');
+const profileSavedTabBtn = document.getElementById('profile-saved-tab');
 const profileShortsList = document.getElementById('profile-shorts-list');
 const profileCoursesList = document.getElementById('profile-courses-list');
+const profileSavedList = document.getElementById('profile-saved-list');
 const profileAvatarEditBtn = document.getElementById('profile-avatar-edit-btn');
 const avatarMenu = document.getElementById('avatar-menu');
 const avatarCameraInput = document.getElementById('avatar-camera-input');
@@ -1897,11 +1904,39 @@ function updateProfileStatsUI() {
   if (profileCoursesCountEl) profileCoursesCountEl.textContent = String(coursesCount);
   renderProfileShorts();
   renderProfileCourses();
+  renderProfileSavedShorts();
+}
+
+function renderShortTileHtml(item) {
+  const isLiked = likedIds.has(item.id);
+  const wasInit = initialLikedIds.has(item.id);
+  const likeCount = Math.max(0, (item.likes || 0) + (isLiked ? 1 : 0) - (wasInit ? 1 : 0));
+  return `
+    <button
+      type="button"
+      class="profile-short-tile"
+      style="background: ${item.bg};"
+      data-open-short="${escapeHtml(item.id)}"
+    >
+      <span class="profile-short-tile-top">
+        <span class="profile-short-tile-play" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="6,4 20,12 6,20" />
+          </svg>
+        </span>
+      </span>
+      <span class="profile-short-tile-bottom">
+        <span class="profile-short-tile-title">${escapeHtml(item.title)}</span>
+        <span class="profile-short-tile-likes">♥ ${escapeHtml(formatLikes(likeCount))}</span>
+      </span>
+    </button>
+  `;
 }
 
 function renderProfileShorts() {
   if (!profileShortsList) return;
   const list = getShortsForProfile(getActiveProfileId());
+  profileShortsList.classList.toggle('is-empty', list.length === 0);
   if (list.length === 0) {
     profileShortsList.innerHTML = `
       <div class="profile-section-empty">
@@ -1911,23 +1946,25 @@ function renderProfileShorts() {
     return;
   }
 
-  profileShortsList.innerHTML = list
-    .map(
-      (item) => `
-        <button
-          type="button"
-          class="profile-short-item"
-          style="background: ${item.bg};"
-          data-open-short="${item.id}"
-        >
-          <span class="profile-short-meta">
-            <span>${item.topic}</span>
-          </span>
-          <span class="profile-short-title">${item.title}</span>
-        </button>
-      `
-    )
-    .join('');
+  profileShortsList.innerHTML = list.map(renderShortTileHtml).join('');
+}
+
+function renderProfileSavedShorts() {
+  if (!profileSavedList) return;
+  const list = shorts
+    .filter((s) => savedIds.has(s.id))
+    .map((s) => getLocalizedShort(s));
+  profileSavedList.classList.toggle('is-empty', list.length === 0);
+  if (list.length === 0) {
+    profileSavedList.innerHTML = `
+      <div class="profile-section-empty">
+        <p class="profile-section-empty-text">${t('profileSavedEmpty')}</p>
+      </div>
+    `;
+    return;
+  }
+
+  profileSavedList.innerHTML = list.map(renderShortTileHtml).join('');
 }
 
 function renderProfileCourses() {
@@ -1946,9 +1983,17 @@ function renderProfileCourses() {
 }
 
 function setActiveProfileSection(section) {
-  activeProfileSection = section === 'courses' ? 'courses' : 'shorts';
+  const own = isViewingOwnProfile();
+  if (section === 'courses') {
+    activeProfileSection = 'courses';
+  } else if (section === 'saved' && own) {
+    activeProfileSection = 'saved';
+  } else {
+    activeProfileSection = 'shorts';
+  }
   if (profileShortsSection) profileShortsSection.hidden = activeProfileSection !== 'shorts';
   if (profileCoursesSection) profileCoursesSection.hidden = activeProfileSection !== 'courses';
+  if (profileSavedSection) profileSavedSection.hidden = activeProfileSection !== 'saved';
   document.querySelectorAll('[data-profile-section]').forEach((btn) => {
     const isActive = btn.dataset.profileSection === activeProfileSection;
     btn.classList.toggle('active', isActive);
@@ -2006,6 +2051,10 @@ function renderUserProfile() {
   if (profileEditBtn) profileEditBtn.hidden = !own;
   if (profileShortsCreateWrap) profileShortsCreateWrap.hidden = !own;
   if (profileCoursesCreateWrap) profileCoursesCreateWrap.hidden = !own;
+  if (profileSavedTabBtn) profileSavedTabBtn.hidden = !own;
+  if (!own && activeProfileSection === 'saved') {
+    setActiveProfileSection('shorts');
+  }
 
   document.querySelectorAll('[data-user-avatar]').forEach((wrap) => {
     const img = wrap.querySelector('[data-user-avatar-img]');
@@ -3460,25 +3509,31 @@ if (avatarCropSaveBtn) {
   });
 }
 
-if (profileShortsList) {
-  profileShortsList.addEventListener('click', (e) => {
-    if (e.target.closest('[data-explore-shorts]')) {
-      setActiveFeedTab('feed');
-      return;
-    }
-    const card = e.target.closest('[data-open-short]');
-    if (!card) return;
-    const shortId = card.dataset.openShort;
-    if (activeHashtagFilters.length > 0) clearHashtagFilter();
-    if (searchQuery) clearFeedSearch();
+function handleOpenShortTileClick(e) {
+  if (e.target.closest('[data-explore-shorts]')) {
     setActiveFeedTab('feed');
-    const idx = shorts.findIndex((s) => s.id === shortId);
-    if (idx >= 0 && feedEl) {
-      requestAnimationFrame(() => {
-        feedEl.scrollTo({ top: idx * feedEl.clientHeight, behavior: 'auto' });
-      });
-    }
-  });
+    return;
+  }
+  const card = e.target.closest('[data-open-short]');
+  if (!card) return;
+  const shortId = card.dataset.openShort;
+  if (activeHashtagFilters.length > 0) clearHashtagFilter();
+  if (searchQuery) clearFeedSearch();
+  setActiveFeedTab('feed');
+  const idx = shorts.findIndex((s) => s.id === shortId);
+  if (idx >= 0 && feedEl) {
+    requestAnimationFrame(() => {
+      feedEl.scrollTo({ top: idx * feedEl.clientHeight, behavior: 'auto' });
+    });
+  }
+}
+
+if (profileShortsList) {
+  profileShortsList.addEventListener('click', handleOpenShortTileClick);
+}
+
+if (profileSavedList) {
+  profileSavedList.addEventListener('click', handleOpenShortTileClick);
 }
 
 if (feedMenuToggle) {

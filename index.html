@@ -11,7 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css?v=27" />
+    <link rel="stylesheet" href="style.css?v=28" />
   </head>
   <body class="landing-page">
     <!-- LANDING VIEW -->
@@ -652,7 +652,7 @@
             Modify profile
           </button>
 
-          <!-- Profile Sections: Shorts & Courses -->
+          <!-- Profile Sections: Shorts, Courses & Saved -->
           <div class="profile-sections">
             <div class="profile-tabs" role="tablist">
               <button
@@ -675,10 +675,21 @@
               >
                 Courses
               </button>
+              <button
+                type="button"
+                id="profile-saved-tab"
+                class="profile-tab"
+                role="tab"
+                aria-selected="false"
+                data-profile-section="saved"
+                data-i18n="profileTabSaved"
+              >
+                Saved
+              </button>
             </div>
 
             <div id="profile-shorts-section" class="profile-section-body">
-              <div id="profile-shorts-list" class="profile-shorts-list"></div>
+              <div id="profile-shorts-list" class="profile-shorts-grid"></div>
               <div id="profile-shorts-create-wrap" class="create-square-wrap">
                 <button
                   type="button"
@@ -694,7 +705,7 @@
             </div>
 
             <div id="profile-courses-section" class="profile-section-body" hidden>
-              <div id="profile-courses-list" class="profile-shorts-list"></div>
+              <div id="profile-courses-list" class="courses-list"></div>
               <div id="profile-courses-create-wrap" class="create-square-wrap">
                 <button
                   type="button"
@@ -707,6 +718,10 @@
                 </button>
                 <p id="profile-add-course-feedback" class="create-feedback" hidden></p>
               </div>
+            </div>
+
+            <div id="profile-saved-section" class="profile-section-body" hidden>
+              <div id="profile-saved-list" class="profile-shorts-grid"></div>
             </div>
           </div>
         </div>
@@ -1414,6 +1429,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js"></script>
-    <script src="script.js?v=27"></script>
+    <script src="script.js?v=28"></script>
   </body>
 </html>

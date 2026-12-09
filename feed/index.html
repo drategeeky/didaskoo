@@ -11,7 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="../style.css?v=22" />
+    <link rel="stylesheet" href="../style.css?v=23" />
   </head>
   <body class="landing-page">
     <!-- LANDING VIEW -->
@@ -481,19 +481,7 @@
         <span id="feed-refresh-label" class="feed-refresh-label" data-i18n="refreshing">Refreshing...</span>
       </div>
 
-      <div id="feed-hashtag-filter" class="feed-hashtag-filter" hidden>
-        <div class="feed-hashtag-chip">
-          <span id="feed-hashtag-filter-label" class="feed-hashtag-filter-label"></span>
-          <button
-            type="button"
-            id="feed-hashtag-filter-clear"
-            class="feed-hashtag-filter-clear"
-            aria-label="Clear hashtag filter"
-          >
-            ×
-          </button>
-        </div>
-      </div>
+      <div id="feed-hashtag-filter" class="feed-hashtag-filter" aria-label="Active hashtag filters" hidden></div>
 
       <main id="feed" class="feed" aria-label="Self-improvement shorts"></main>
 
@@ -1406,6 +1394,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../supabase-config.js"></script>
-    <script src="../script.js?v=22"></script>
+    <script src="../script.js?v=23"></script>
   </body>
 </html>

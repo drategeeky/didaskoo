@@ -502,8 +502,6 @@ const searchSuggestionsTray = document.getElementById('search-suggestions-tray')
 const searchSuggestionsListEl = document.getElementById('search-suggestions-list');
 const searchSuggestionsFooterEl = document.getElementById('search-suggestions-footer');
 const feedHashtagFilterEl = document.getElementById('feed-hashtag-filter');
-const feedHashtagFilterLabelEl = document.getElementById('feed-hashtag-filter-label');
-const feedHashtagFilterClearBtn = document.getElementById('feed-hashtag-filter-clear');
 const messagesPanel = document.getElementById('messages-panel');
 const notificationsPanel = document.getElementById('notifications-panel');
 const coursesPanel = document.getElementById('courses-panel');
@@ -606,7 +604,7 @@ let profileOwnCourses = [];
 let searchQuery = '';
 let searchSubmitted = false;
 let searchSuggestionsOpen = false;
-let activeHashtagFilter = null;
+let activeHashtagFilters = [];
 let searchProfilesCache = [];
 let searchProfilesLastQuery = '';
 let searchProfilesLoading = false;
@@ -863,22 +861,44 @@ function getShortHashtag(item) {
 }
 
 function updateFeedHashtagFilterUI() {
-  const visible = activeFeedTab === 'feed' && Boolean(activeHashtagFilter);
+  const visible = activeFeedTab === 'feed' && activeHashtagFilters.length > 0;
   if (feedHashtagFilterEl) {
     feedHashtagFilterEl.hidden = !visible;
+    feedHashtagFilterEl.innerHTML = visible
+      ? activeHashtagFilters
+          .map(
+            (tag) => `
+              <div class="feed-hashtag-chip">
+                <span class="feed-hashtag-filter-label">${escapeHtml(tag)}</span>
+                <button
+                  type="button"
+                  class="feed-hashtag-filter-clear"
+                  data-remove-hashtag="${escapeHtml(tag)}"
+                  aria-label="Remove ${escapeHtml(tag)}"
+                >
+                  ×
+                </button>
+              </div>
+            `
+          )
+          .join('')
+      : '';
   }
   if (feedEl) {
     feedEl.classList.toggle('has-hashtag-filter', visible);
-  }
-  if (visible && feedHashtagFilterLabelEl) {
-    feedHashtagFilterLabelEl.textContent = activeHashtagFilter;
   }
 }
 
 function applyHashtagFilter(tag) {
   const cleanTag = String(tag || '').trim();
   if (!cleanTag) return;
-  activeHashtagFilter = cleanTag.startsWith('#') ? cleanTag : `#${cleanTag}`;
+  const formatted = cleanTag.startsWith('#') ? cleanTag : `#${cleanTag}`;
+  const alreadyAdded = activeHashtagFilters.some(
+    (existing) => existing.toLowerCase() === formatted.toLowerCase()
+  );
+  if (!alreadyAdded) {
+    activeHashtagFilters = [...activeHashtagFilters, formatted];
+  }
   closeSearchSuggestionsTray();
   if (feedTopbar) feedTopbar.classList.remove('search-open');
   if (feedSearchInput && document.activeElement === feedSearchInput) {
@@ -900,9 +920,20 @@ function applyHashtagFilter(tag) {
   updateFeedHashtagFilterUI();
 }
 
+function removeHashtagFilter(tag) {
+  const target = String(tag || '').toLowerCase();
+  const next = activeHashtagFilters.filter((t) => t.toLowerCase() !== target);
+  if (next.length === activeHashtagFilters.length) return;
+  activeHashtagFilters = next;
+  updateFeedHashtagFilterUI();
+  lastRenderedFeedHtml = '';
+  renderFeed();
+  if (feedEl) feedEl.scrollTop = 0;
+}
+
 function clearHashtagFilter() {
-  if (!activeHashtagFilter) return;
-  activeHashtagFilter = null;
+  if (activeHashtagFilters.length === 0) return;
+  activeHashtagFilters = [];
   updateFeedHashtagFilterUI();
   lastRenderedFeedHtml = '';
   renderFeed();
@@ -911,11 +942,13 @@ function clearHashtagFilter() {
 
 function renderFeed() {
   const allItems = shorts.map((rawItem) => getLocalizedShort(rawItem));
-  const visibleItems = activeHashtagFilter
-    ? allItems.filter(
-        (item) => getShortHashtag(item).toLowerCase() === activeHashtagFilter.toLowerCase()
-      )
-    : allItems;
+  const visibleItems =
+    activeHashtagFilters.length > 0
+      ? allItems.filter((item) => {
+          const itemTag = getShortHashtag(item).toLowerCase();
+          return activeHashtagFilters.some((tag) => tag.toLowerCase() === itemTag);
+        })
+      : allItems;
 
   const html = visibleItems
     .map((item, idx) => {
@@ -2827,7 +2860,7 @@ if (profileShortsList) {
     const card = e.target.closest('[data-open-short]');
     if (!card) return;
     const shortId = card.dataset.openShort;
-    if (activeHashtagFilter) clearHashtagFilter();
+    if (activeHashtagFilters.length > 0) clearHashtagFilter();
     if (searchQuery) clearFeedSearch();
     setActiveFeedTab('feed');
     const idx = shorts.findIndex((s) => s.id === shortId);
@@ -2863,7 +2896,7 @@ document.querySelectorAll('[data-feed-tab]').forEach((btn) => {
     const tab = btn.dataset.feedTab;
     if (tab === 'feed' && activeFeedTab === 'feed') {
       closeAppSidebar();
-      if (activeHashtagFilter) {
+      if (activeHashtagFilters.length > 0) {
         clearHashtagFilter();
         return;
       }
@@ -2986,8 +3019,13 @@ if (searchResultsEl) {
   });
 }
 
-if (feedHashtagFilterClearBtn) {
-  feedHashtagFilterClearBtn.addEventListener('click', clearHashtagFilter);
+if (feedHashtagFilterEl) {
+  feedHashtagFilterEl.addEventListener('click', (e) => {
+    const removeBtn = e.target.closest('[data-remove-hashtag]');
+    if (removeBtn) {
+      removeHashtagFilter(removeBtn.dataset.removeHashtag || '');
+    }
+  });
 }
 
 function redirectToApp() {
@@ -3235,7 +3273,7 @@ document.querySelectorAll('[data-logo-action="feed"]').forEach((btn) => {
     closeAppSidebar();
     closeMobileSearch(true);
     if (!feedView.hidden) {
-      if (activeHashtagFilter) {
+      if (activeHashtagFilters.length > 0) {
         clearHashtagFilter();
       }
       if (activeFeedTab !== 'feed') {

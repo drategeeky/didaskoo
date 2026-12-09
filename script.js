@@ -23,6 +23,18 @@ const I18N = {
     copyright: '© 2026 Didaskoo. All rights reserved.',
     signOut: 'Sign out',
     openApp: 'Open app',
+    navProfile: 'Profile',
+    navMessages: 'Messages',
+    navCourses: 'Courses',
+    comingSoon: 'Coming soon',
+    backToFeed: 'Back to Shorts',
+    profileLikes: 'Liked',
+    profileSaves: 'Saved',
+    profileDefaultName: 'Didaskoo Member',
+    messagesPlaceholder:
+      'Connect with fellow learners and share takeaways directly inside Didaskoo soon.',
+    coursesPlaceholder:
+      'Structured bite-sized courses on habits, focus, learning, and communication are on the way.',
     showPassword: 'Show password',
     hidePassword: 'Hide password',
     pullToRefresh: 'Pull to refresh',
@@ -102,6 +114,18 @@ const I18N = {
     copyright: '© 2026 Didaskoo. Tous droits réservés.',
     signOut: 'Déconnexion',
     openApp: 'Ouvrir l’app',
+    navProfile: 'Profil',
+    navMessages: 'Messages',
+    navCourses: 'Cours',
+    comingSoon: 'Bientôt disponible',
+    backToFeed: 'Retour aux Shorts',
+    profileLikes: 'J’aime',
+    profileSaves: 'Enregistrés',
+    profileDefaultName: 'Membre Didaskoo',
+    messagesPlaceholder:
+      'Échangez bientôt avec d’autres apprenants et partagez vos idées directement dans Didaskoo.',
+    coursesPlaceholder:
+      'Des mini-cours structurés sur les habitudes, la concentration, l’apprentissage et la communication arrivent bientôt.',
     showPassword: 'Afficher le mot de passe',
     hidePassword: 'Masquer le mot de passe',
     pullToRefresh: 'Tirer pour actualiser',
@@ -391,6 +415,19 @@ const signupView = document.getElementById('signup-view');
 const feedEl = document.getElementById('feed');
 const feedRefreshIndicator = document.getElementById('feed-refresh-indicator');
 const feedRefreshLabel = document.getElementById('feed-refresh-label');
+const feedMenuToggle = document.getElementById('feed-menu-toggle');
+const appSidebar = document.getElementById('app-sidebar');
+const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+const sidebarCloseBtn = document.getElementById('sidebar-close');
+const profilePanel = document.getElementById('profile-panel');
+const messagesPanel = document.getElementById('messages-panel');
+const coursesPanel = document.getElementById('courses-panel');
+const profileNameEl = document.getElementById('profile-name');
+const profileUsernameEl = document.getElementById('profile-username');
+const profileEmailEl = document.getElementById('profile-email');
+const profileDobEl = document.getElementById('profile-dob');
+const profileLikesCountEl = document.getElementById('profile-likes-count');
+const profileSavesCountEl = document.getElementById('profile-saves-count');
 const signoutBtn = document.getElementById('signout-btn');
 const openAppBtn = document.getElementById('open-app-btn');
 const menuToggle = document.getElementById('menu-toggle');
@@ -448,6 +485,8 @@ let isRefreshingFeed = false;
 let lastFeedRefreshAt = 0;
 let isPasswordRecoveryMode = false;
 let lastRenderedFeedHtml = '';
+let activeFeedTab = 'feed';
+let currentProfile = null;
 
 if (signupDobInput) {
   signupDobInput.max = new Date().toISOString().split('T')[0];
@@ -533,6 +572,15 @@ function applyLanguage(lang, persist = false) {
     signoutBtn.setAttribute('aria-label', t('signOut'));
     signoutBtn.title = t('signOut');
   }
+  document.querySelectorAll('[data-feed-tab]').forEach((btn) => {
+    const tab = btn.dataset.feedTab;
+    const key =
+      tab === 'profile' ? 'navProfile' : tab === 'messages' ? 'navMessages' : 'navCourses';
+    const label = t(key);
+    btn.setAttribute('aria-label', label);
+    btn.title = label;
+  });
+  renderUserProfile();
   updatePasswordToggleLabels();
   renderUsernameStatus();
   updatePasswordMismatchUI();
@@ -631,8 +679,10 @@ function showView(view, push = true) {
   document.title = isFeed ? t('titleFeed') : t('titleHome');
 
   if (isFeed) {
+    setActiveFeedTab(activeFeedTab);
     feedEl.scrollTop = 0;
   } else {
+    closeAppSidebar();
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
@@ -768,6 +818,7 @@ async function loadUserInteractions(userId, shouldRender = true) {
     likedIds = new Set((likesRes.data || []).map((r) => r.reel_id));
     initialLikedIds = new Set(likedIds);
     savedIds = new Set((savesRes.data || []).map((r) => r.reel_id));
+    updateProfileStatsUI();
     if (shouldRender) renderFeed();
   } catch {
     // keep existing interactions on transient network error
@@ -994,9 +1045,138 @@ function showAuthMsg(text, isInfo = false) {
   authMessage.hidden = false;
 }
 
+function computeInitials(fullName, username, email) {
+  const source = (fullName || username || email || 'D').trim();
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return source.slice(0, 1).toUpperCase() || 'D';
+}
+
+function updateProfileStatsUI() {
+  if (profileLikesCountEl) profileLikesCountEl.textContent = String(likedIds.size);
+  if (profileSavesCountEl) profileSavesCountEl.textContent = String(savedIds.size);
+}
+
+function renderUserProfile() {
+  const meta = (currentUser && currentUser.user_metadata) || {};
+  const fullName =
+    (currentProfile && currentProfile.full_name) ||
+    meta.full_name ||
+    meta.name ||
+    '';
+  const username =
+    (currentProfile && currentProfile.username) ||
+    meta.username ||
+    '';
+  const email =
+    (currentProfile && currentProfile.email) ||
+    (currentUser && currentUser.email) ||
+    '';
+  const dob =
+    (currentProfile && currentProfile.date_of_birth) ||
+    meta.date_of_birth ||
+    '';
+  const avatarUrl = meta.avatar_url || meta.picture || '';
+  const initials = computeInitials(fullName, username, email);
+
+  document.querySelectorAll('[data-user-avatar]').forEach((wrap) => {
+    const img = wrap.querySelector('[data-user-avatar-img]');
+    const initialsEl = wrap.querySelector('[data-user-avatar-initials]');
+    if (img && avatarUrl) {
+      img.src = avatarUrl;
+      img.hidden = false;
+      if (initialsEl) initialsEl.hidden = true;
+    } else {
+      if (img) img.hidden = true;
+      if (initialsEl) {
+        initialsEl.textContent = initials;
+        initialsEl.hidden = false;
+      }
+    }
+  });
+
+  if (profileNameEl) {
+    profileNameEl.textContent = fullName || username || t('profileDefaultName');
+  }
+  if (profileUsernameEl) {
+    profileUsernameEl.textContent = username ? `@${username}` : '';
+    profileUsernameEl.hidden = !username;
+  }
+  if (profileEmailEl) {
+    profileEmailEl.textContent = email || '—';
+  }
+  if (profileDobEl) {
+    profileDobEl.textContent = dob || '—';
+  }
+  updateProfileStatsUI();
+}
+
+async function loadUserProfile(user) {
+  if (!sb || !user) {
+    currentProfile = null;
+    renderUserProfile();
+    return;
+  }
+  try {
+    const { data } = await sb
+      .from('profiles')
+      .select('email, username, full_name, date_of_birth')
+      .eq('id', user.id)
+      .maybeSingle();
+    currentProfile = data || null;
+  } catch {
+    currentProfile = null;
+  }
+  renderUserProfile();
+}
+
+function openAppSidebar() {
+  if (!appSidebar) return;
+  appSidebar.classList.add('open');
+  if (sidebarBackdrop) sidebarBackdrop.hidden = false;
+  if (feedMenuToggle) {
+    feedMenuToggle.classList.add('open');
+    feedMenuToggle.setAttribute('aria-expanded', 'true');
+  }
+}
+
+function closeAppSidebar() {
+  if (!appSidebar) return;
+  appSidebar.classList.remove('open');
+  if (sidebarBackdrop) sidebarBackdrop.hidden = true;
+  if (feedMenuToggle) {
+    feedMenuToggle.classList.remove('open');
+    feedMenuToggle.setAttribute('aria-expanded', 'false');
+  }
+}
+
+function setActiveFeedTab(tab) {
+  activeFeedTab = tab;
+  if (feedEl) feedEl.hidden = tab !== 'feed';
+  if (profilePanel) profilePanel.hidden = tab !== 'profile';
+  if (messagesPanel) messagesPanel.hidden = tab !== 'messages';
+  if (coursesPanel) coursesPanel.hidden = tab !== 'courses';
+  if (tab !== 'feed') {
+    hideFeedRefreshIndicator();
+  }
+  if (tab === 'profile') {
+    renderUserProfile();
+  }
+  document.querySelectorAll('[data-feed-tab]').forEach((btn) => {
+    const isActive = btn.dataset.feedTab === tab;
+    btn.classList.toggle('active', isActive);
+    if (isActive) btn.setAttribute('aria-current', 'page');
+    else btn.removeAttribute('aria-current');
+  });
+  closeAppSidebar();
+}
+
 function updateUserUI(user) {
   currentUser = user;
   if (signoutBtn) signoutBtn.hidden = !user;
+  renderUserProfile();
 }
 
 function hasOAuthCallbackParams() {
@@ -1062,6 +1242,7 @@ if (sb) {
     }
     if (user) {
       loadUserInteractions(user.id);
+      loadUserProfile(user);
       if (initialRequestedView === 'feed' || initialOAuthCallback) {
         closeAuthModal();
         showView('feed', false);
@@ -1080,6 +1261,7 @@ if (sb) {
     updateUserUI(user);
     setTimeout(() => {
       loadUserInteractions(user ? user.id : null);
+      loadUserProfile(user);
     }, 0);
     if (event === 'PASSWORD_RECOVERY') {
       isPasswordRecoveryMode = true;
@@ -1506,11 +1688,39 @@ if (signupDetailsForm) {
 
 if (signoutBtn) {
   signoutBtn.addEventListener('click', async () => {
+    closeAppSidebar();
+    activeFeedTab = 'feed';
+    currentProfile = null;
     if (sb) await sb.auth.signOut();
     updateUserUI(null);
     showView('landing', true);
   });
 }
+
+if (feedMenuToggle) {
+  feedMenuToggle.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (appSidebar && appSidebar.classList.contains('open')) {
+      closeAppSidebar();
+    } else {
+      openAppSidebar();
+    }
+  });
+}
+
+if (sidebarBackdrop) {
+  sidebarBackdrop.addEventListener('click', closeAppSidebar);
+}
+
+if (sidebarCloseBtn) {
+  sidebarCloseBtn.addEventListener('click', closeAppSidebar);
+}
+
+document.querySelectorAll('[data-feed-tab]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    setActiveFeedTab(btn.dataset.feedTab);
+  });
+});
 
 function redirectToApp() {
   const ua = navigator.userAgent || '';
@@ -1751,12 +1961,18 @@ feedEl.addEventListener(
   { passive: true }
 );
 
-// Glasses icon: refresh feed if already in feed, redirect to feed if signed in, otherwise landing
+// Glasses icon: refresh feed if already on feed tab, switch to feed tab if on another tab, redirect to feed if signed in
 document.querySelectorAll('[data-logo-action="feed"]').forEach((btn) => {
   btn.addEventListener('click', () => {
+    closeAppSidebar();
     if (!feedView.hidden) {
-      refreshFeed(true);
+      if (activeFeedTab !== 'feed') {
+        setActiveFeedTab('feed');
+      } else {
+        refreshFeed(true);
+      }
     } else if (currentUser) {
+      activeFeedTab = 'feed';
       showView('feed', true);
     } else {
       showView('landing', true);
@@ -1801,6 +2017,7 @@ feedEl.addEventListener('click', (e) => {
     likeBtn.classList.toggle('liked', shouldLike);
     likeBtn.querySelector('.icon').textContent = shouldLike ? '♥' : '♡';
     likeBtn.querySelector('.count').textContent = formatLikes(count);
+    updateProfileStatsUI();
 
     if (sb && currentUser) {
       if (shouldLike) {
@@ -1822,6 +2039,7 @@ feedEl.addEventListener('click', (e) => {
     saveBtn.classList.toggle('saved', shouldSave);
     saveBtn.querySelector('.icon').textContent = shouldSave ? '★' : '☆';
     saveBtn.querySelector('.label').textContent = shouldSave ? t('saved') : t('save');
+    updateProfileStatsUI();
 
     if (sb && currentUser) {
       if (shouldSave) {
@@ -1854,13 +2072,14 @@ feedEl.addEventListener('dblclick', (e) => {
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     closeMobileMenu();
+    closeAppSidebar();
     closeLangMenus();
     if (!authModal.hidden) {
       closeAuthModal();
       return;
     }
   }
-  if (feedView.hidden) return;
+  if (feedView.hidden || activeFeedTab !== 'feed') return;
   if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
   e.preventDefault();
   const h = feedEl.clientHeight;

@@ -79,6 +79,11 @@ const I18N = {
     courseStudentPlural: 'students',
     courseNotFound: 'Course not found.',
     viewCourse: 'View course',
+    commentsTitle: 'Comments',
+    commentsEmpty: 'No comments yet. Be the first to comment!',
+    commentsPlaceholder: 'Add a comment...',
+    commentsLoading: 'Loading comments...',
+    commentSend: 'Post',
     clearSearch: 'Clear search',
     showPassword: 'Show password',
     hidePassword: 'Hide password',
@@ -215,6 +220,11 @@ const I18N = {
     courseStudentPlural: 'élèves',
     courseNotFound: 'Cours introuvable.',
     viewCourse: 'Voir le cours',
+    commentsTitle: 'Commentaires',
+    commentsEmpty: 'Aucun commentaire pour le moment. Soyez le premier à commenter !',
+    commentsPlaceholder: 'Ajouter un commentaire...',
+    commentsLoading: 'Chargement des commentaires...',
+    commentSend: 'Publier',
     clearSearch: 'Effacer la recherche',
     showPassword: 'Afficher le mot de passe',
     hidePassword: 'Masquer le mot de passe',
@@ -625,6 +635,13 @@ const signupMessage = document.getElementById('signup-message');
 const signupSubmitBtn = document.getElementById('signup-submit');
 const signupGotoSigninBtn = document.getElementById('signup-goto-signin');
 
+const commentsModal = document.getElementById('comments-modal');
+const commentsModalTitle = document.getElementById('comments-modal-title');
+const commentsListEl = document.getElementById('comments-list');
+const commentsForm = document.getElementById('comments-form');
+const commentsInput = document.getElementById('comments-input');
+const commentsSubmitBtn = document.getElementById('comments-submit');
+
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_REGEX = /^[a-zA-Z0-9._]{3,24}$/;
 
@@ -637,9 +654,11 @@ let usernameCheckTimer = null;
 let usernameCheckToken = 0;
 let likedIds = new Set();
 let initialLikedIds = new Set();
-let repostedIds = new Set();
-let initialRepostedIds = new Set();
 let savedIds = new Set();
+let activeCommentsReelId = null;
+let commentsItems = [];
+let commentsLoading = false;
+let commentsSending = false;
 let isRefreshingFeed = false;
 let lastFeedRefreshAt = 0;
 let isPasswordRecoveryMode = false;
@@ -778,6 +797,9 @@ function applyLanguage(lang, persist = false) {
   if (feedSearchInput) {
     feedSearchInput.placeholder = t('searchPlaceholder');
     feedSearchInput.setAttribute('aria-label', t('searchPlaceholder'));
+  }
+  if (commentsInput) {
+    commentsInput.placeholder = t('commentsPlaceholder');
   }
   if (mobileSearchOpenBtn) {
     mobileSearchOpenBtn.setAttribute('aria-label', t('searchPlaceholder'));
@@ -1040,12 +1062,7 @@ function renderFeed() {
       const isLiked = likedIds.has(item.id);
       const wasInit = initialLikedIds.has(item.id);
       const count = Math.max(0, (item.likes || 0) + (isLiked ? 1 : 0) - (wasInit ? 1 : 0));
-      const isReposted = repostedIds.has(item.id);
-      const wasInitRepost = initialRepostedIds.has(item.id);
-      const repostCount = Math.max(
-        0,
-        (item.reposts || 0) + (isReposted ? 1 : 0) - (wasInitRepost ? 1 : 0)
-      );
+      const commentCount = Math.max(0, item.comments || 0);
       const shareCount = Math.max(0, item.shares || 0);
       const isSaved = savedIds.has(item.id);
 
@@ -1165,18 +1182,21 @@ function renderFeed() {
                 <div class="rail-item">
                   <button
                     type="button"
-                    class="rail-btn repost-btn ${isReposted ? 'reposted' : ''}"
+                    class="rail-btn comment-btn"
                     data-id="${item.id}"
-                    aria-label="Repost"
+                    aria-label="${escapeHtml(t('commentsTitle'))}"
                   >
                     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                      <path d="M17 2l4 4-4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                      <path d="M3 11v-1a4 4 0 0 1 4-4h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                      <path d="M7 22l-4-4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                      <path d="M21 13v1a4 4 0 0 1-4 4H3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                      <path
+                        d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
                     </svg>
                   </button>
-                  <span class="rail-count repost-count" data-repost-count="${item.id}">${formatLikes(repostCount)}</span>
+                  <span class="rail-count comment-count" data-comment-count="${item.id}">${formatLikes(commentCount)}</span>
                 </div>
 
                 <div class="rail-item">
@@ -1234,7 +1254,7 @@ async function loadShortsFromSupabase(shouldRender = true) {
   try {
     let rows = null;
     if (currentUser) {
-      const rpcRes = await sb.rpc('list_reels_feed');
+      const rpcRes = await sb.rpc('list_reels_with_comments');
       if (!rpcRes.error && Array.isArray(rpcRes.data) && rpcRes.data.length > 0) {
         rows = rpcRes.data;
       }
@@ -1242,7 +1262,7 @@ async function loadShortsFromSupabase(shouldRender = true) {
     if (!rows) {
       const { data, error } = await sb
         .from('reels')
-        .select('id, topic, kicker, title, lead, points, action, likes_count, reposts_count, shares_count, gradient, author_id, course_id')
+        .select('id, topic, kicker, title, lead, points, action, likes_count, comments_count, shares_count, gradient, author_id, course_id')
         .order('sort_order', { ascending: true });
       if (!error && Array.isArray(data) && data.length > 0) {
         rows = data;
@@ -1264,7 +1284,7 @@ async function loadShortsFromSupabase(shouldRender = true) {
           points: Array.isArray(row.points) ? row.points : [],
           action: row.action,
           likes: typeof row.likes_count === 'number' ? row.likes_count : 0,
-          reposts: typeof row.reposts_count === 'number' ? row.reposts_count : 0,
+          comments: typeof row.comments_count === 'number' ? row.comments_count : 0,
           shares: typeof row.shares_count === 'number' ? row.shares_count : 0,
           bg: grad,
           author_id: row.author_id || null,
@@ -1287,29 +1307,163 @@ async function loadUserInteractions(userId, shouldRender = true) {
   if (!sb || !userId) {
     likedIds = new Set();
     initialLikedIds = new Set();
-    repostedIds = new Set();
-    initialRepostedIds = new Set();
     savedIds = new Set();
     if (shouldRender) renderFeed();
     return;
   }
 
   try {
-    const [likesRes, repostsRes, savesRes] = await Promise.all([
+    const [likesRes, savesRes] = await Promise.all([
       sb.from('reel_likes').select('reel_id').eq('user_id', userId),
-      sb.from('reel_reposts').select('reel_id').eq('user_id', userId),
       sb.from('reel_saves').select('reel_id').eq('user_id', userId),
     ]);
 
     likedIds = new Set((likesRes.data || []).map((r) => r.reel_id));
     initialLikedIds = new Set(likedIds);
-    repostedIds = new Set((repostsRes.data || []).map((r) => r.reel_id));
-    initialRepostedIds = new Set(repostedIds);
     savedIds = new Set((savesRes.data || []).map((r) => r.reel_id));
     updateProfileStatsUI();
     if (shouldRender) renderFeed();
   } catch {
     // keep existing interactions on transient network error
+  }
+}
+
+function formatCommentTime(iso) {
+  if (!iso) return '';
+  const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  if (diffSec < 60) return 'now';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h`;
+  return `${Math.floor(diffHr / 24)}d`;
+}
+
+function updateReelCommentCountUI(reelId, count) {
+  const item = shorts.find((r) => r.id === reelId);
+  if (item) item.comments = Math.max(0, count);
+  const countEl = feedEl && feedEl.querySelector(`[data-comment-count="${CSS.escape(reelId)}"]`);
+  if (countEl) countEl.textContent = formatLikes(Math.max(0, count));
+  if (commentsModalTitle && activeCommentsReelId === reelId) {
+    commentsModalTitle.textContent = `${t('commentsTitle')} (${Math.max(0, count)})`;
+  }
+}
+
+function renderCommentsList() {
+  if (!commentsListEl) return;
+  if (commentsLoading) {
+    commentsListEl.innerHTML = `<p class="comments-empty">${escapeHtml(t('commentsLoading'))}</p>`;
+    return;
+  }
+  if (commentsItems.length === 0) {
+    commentsListEl.innerHTML = `<p class="comments-empty">${escapeHtml(t('commentsEmpty'))}</p>`;
+    return;
+  }
+  commentsListEl.innerHTML = commentsItems
+    .map((c) => {
+      const displayName = c.author_full_name || c.author_username || t('profileDefaultName');
+      const initials = computeInitials(c.author_full_name, c.author_username, '');
+      const avatarHtml = c.author_avatar_url
+        ? `<img src="${escapeHtml(c.author_avatar_url)}" alt="" />`
+        : escapeHtml(initials);
+      const isMine = Boolean(currentUser && c.user_id === currentUser.id);
+      return `
+        <div class="comment-item">
+          <button
+            type="button"
+            class="comment-avatar-btn"
+            data-comment-author="${escapeHtml(c.user_id)}"
+            data-comment-id="${escapeHtml(c.id)}"
+          >
+            ${avatarHtml}
+          </button>
+          <div class="comment-body-col">
+            <div class="comment-meta-row">
+              <button
+                type="button"
+                class="comment-author-btn"
+                data-comment-author="${escapeHtml(c.user_id)}"
+                data-comment-id="${escapeHtml(c.id)}"
+              >
+                ${escapeHtml(displayName)}
+              </button>
+              <span class="comment-time">${escapeHtml(formatCommentTime(c.created_at))}</span>
+            </div>
+            <p class="comment-text">${escapeHtml(c.body)}</p>
+          </div>
+          ${
+            isMine
+              ? `<button type="button" class="comment-delete-btn" data-delete-comment="${escapeHtml(c.id)}" aria-label="Delete comment">×</button>`
+              : ''
+          }
+        </div>
+      `;
+    })
+    .join('');
+}
+
+async function loadReelCommentsWeb(reelId) {
+  if (!sb || !reelId) {
+    commentsItems = [];
+    commentsLoading = false;
+    renderCommentsList();
+    return;
+  }
+  commentsLoading = true;
+  renderCommentsList();
+  try {
+    const { data, error } = await sb.rpc('list_reel_comments', { target_reel_id: reelId });
+    if (activeCommentsReelId !== reelId) return;
+    commentsItems = !error && Array.isArray(data) ? data : [];
+    updateReelCommentCountUI(reelId, commentsItems.length);
+  } catch {
+    if (activeCommentsReelId !== reelId) return;
+    commentsItems = [];
+  } finally {
+    if (activeCommentsReelId === reelId) {
+      commentsLoading = false;
+      renderCommentsList();
+    }
+  }
+}
+
+function openCommentsModal(reelId) {
+  if (!commentsModal || !reelId) return;
+  activeCommentsReelId = reelId;
+  commentsItems = [];
+  const item = shorts.find((r) => r.id === reelId);
+  if (commentsModalTitle) {
+    commentsModalTitle.textContent = `${t('commentsTitle')} (${Math.max(0, (item && item.comments) || 0)})`;
+  }
+  if (commentsInput) {
+    commentsInput.value = '';
+    commentsInput.placeholder = t('commentsPlaceholder');
+  }
+  commentsModal.hidden = false;
+  loadReelCommentsWeb(reelId);
+}
+
+function closeCommentsModal() {
+  if (!commentsModal) return;
+  if (commentsInput && document.activeElement === commentsInput) {
+    commentsInput.blur();
+  }
+  commentsModal.hidden = true;
+  activeCommentsReelId = null;
+}
+
+async function deleteReelCommentWeb(commentId) {
+  if (!sb || !currentUser || !activeCommentsReelId || !commentId) return;
+  const reelId = activeCommentsReelId;
+  const { error } = await sb
+    .from('reel_comments')
+    .delete()
+    .eq('id', commentId)
+    .eq('user_id', currentUser.id);
+  if (!error) {
+    commentsItems = commentsItems.filter((c) => c.id !== commentId);
+    updateReelCommentCountUI(reelId, commentsItems.length);
+    renderCommentsList();
   }
 }
 
@@ -4144,31 +4298,9 @@ feedEl.addEventListener('click', (e) => {
     return;
   }
 
-  const repostBtn = e.target.closest('.repost-btn');
-  if (repostBtn) {
-    const id = repostBtn.dataset.id;
-    const shouldRepost = !repostedIds.has(id);
-    if (shouldRepost) repostedIds.add(id);
-    else repostedIds.delete(id);
-
-    const item = shorts.find((r) => r.id === id);
-    const wasInit = initialRepostedIds.has(id);
-    const count = Math.max(
-      0,
-      (item ? item.reposts || 0 : 0) + (shouldRepost ? 1 : 0) - (wasInit ? 1 : 0)
-    );
-
-    repostBtn.classList.toggle('reposted', shouldRepost);
-    const countEl = feedEl.querySelector(`[data-repost-count="${CSS.escape(id)}"]`);
-    if (countEl) countEl.textContent = formatLikes(count);
-
-    if (sb && currentUser) {
-      if (shouldRepost) {
-        sb.from('reel_reposts').upsert({ user_id: currentUser.id, reel_id: id });
-      } else {
-        sb.from('reel_reposts').delete().eq('user_id', currentUser.id).eq('reel_id', id);
-      }
-    }
+  const commentBtn = e.target.closest('.comment-btn');
+  if (commentBtn) {
+    openCommentsModal(commentBtn.dataset.id || '');
     return;
   }
 
@@ -4233,12 +4365,71 @@ feedEl.addEventListener('dblclick', (e) => {
   setTimeout(() => heart.remove(), 700);
 });
 
+if (commentsModal) {
+  commentsModal.addEventListener('click', (e) => {
+    if (e.target.closest('[data-close-comments]')) {
+      closeCommentsModal();
+      return;
+    }
+    const delBtn = e.target.closest('[data-delete-comment]');
+    if (delBtn) {
+      deleteReelCommentWeb(delBtn.dataset.deleteComment || '');
+      return;
+    }
+    const authorBtn = e.target.closest('[data-comment-author]');
+    if (authorBtn) {
+      const uid = authorBtn.dataset.commentAuthor || '';
+      const cid = authorBtn.dataset.commentId || '';
+      const matched = commentsItems.find((c) => c.id === cid);
+      closeCommentsModal();
+      openProfileById(
+        uid,
+        matched
+          ? {
+              id: uid,
+              username: matched.author_username,
+              full_name: matched.author_full_name,
+              avatar_url: matched.author_avatar_url,
+            }
+          : null
+      );
+    }
+  });
+}
+
+if (commentsForm) {
+  commentsForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!sb || !currentUser || !activeCommentsReelId || commentsSending || !commentsInput) return;
+    const text = commentsInput.value.trim();
+    if (!text) return;
+    const reelId = activeCommentsReelId;
+    commentsSending = true;
+    if (commentsSubmitBtn) commentsSubmitBtn.disabled = true;
+    try {
+      const { error } = await sb.from('reel_comments').insert({
+        reel_id: reelId,
+        user_id: currentUser.id,
+        body: text,
+      });
+      if (!error) {
+        commentsInput.value = '';
+        await loadReelCommentsWeb(reelId);
+      }
+    } finally {
+      commentsSending = false;
+      if (commentsSubmitBtn) commentsSubmitBtn.disabled = false;
+    }
+  });
+}
+
 // Keyboard ArrowUp / ArrowDown navigation (only active in Feed view)
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     closeMobileMenu();
     closeAppSidebar();
     closeAvatarMenu();
+    closeCommentsModal();
     if (avatarResizeModal && !avatarResizeModal.hidden) {
       closeAvatarResizeModal();
       return;

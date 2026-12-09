@@ -11,7 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="../style.css?v=33" />
+    <link rel="stylesheet" href="../style.css?v=34" />
   </head>
   <body class="landing-page">
     <!-- LANDING VIEW -->
@@ -1455,8 +1455,55 @@
       </div>
     </div>
 
+    <!-- COMMENTS MODAL / BOTTOM SHEET -->
+    <div id="comments-modal" class="modal comments-modal" hidden>
+      <div class="modal-backdrop" data-close-comments></div>
+      <div
+        class="comments-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="comments-modal-title"
+      >
+        <div class="comments-header">
+          <h2 id="comments-modal-title" class="comments-modal-title" data-i18n="commentsTitle">
+            Comments
+          </h2>
+          <button
+            type="button"
+            id="comments-modal-close"
+            class="modal-close comments-close"
+            aria-label="Close comments"
+            data-close-comments
+          >
+            ×
+          </button>
+        </div>
+
+        <div id="comments-list" class="comments-list"></div>
+
+        <form id="comments-form" class="comments-form" novalidate>
+          <input
+            type="text"
+            id="comments-input"
+            class="comments-input"
+            placeholder="Add a comment..."
+            maxlength="500"
+            autocomplete="off"
+          />
+          <button
+            type="submit"
+            id="comments-submit"
+            class="btn btn-primary comments-submit"
+            data-i18n="commentSend"
+          >
+            Post
+          </button>
+        </form>
+      </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../supabase-config.js"></script>
-    <script src="../script.js?v=33"></script>
+    <script src="../script.js?v=34"></script>
   </body>
 </html>

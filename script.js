@@ -76,6 +76,7 @@ const I18N = {
     courseStudentSingle: 'student',
     courseStudentPlural: 'students',
     courseNotFound: 'Course not found.',
+    viewCourse: 'View course',
     clearSearch: 'Clear search',
     showPassword: 'Show password',
     hidePassword: 'Hide password',
@@ -209,6 +210,7 @@ const I18N = {
     courseStudentSingle: 'élève',
     courseStudentPlural: 'élèves',
     courseNotFound: 'Cours introuvable.',
+    viewCourse: 'Voir le cours',
     clearSearch: 'Effacer la recherche',
     showPassword: 'Afficher le mot de passe',
     hidePassword: 'Masquer le mot de passe',
@@ -269,6 +271,18 @@ const I18N = {
 };
 
 const FR_SHORTS_TRANSLATIONS = {
+  'samy-deep-focus-short': {
+    topic: 'Concentration · 30s',
+    kicker: 'PLAN CONCENTRATION PROFONDE',
+    title: 'Laissez votre téléphone dans une autre pièce pendant 90 minutes.',
+    lead: 'Même face retournée sur votre bureau, votre téléphone consomme silencieusement votre mémoire de travail.',
+    points: [
+      'Hors de vue, les micro-coups d’œil qui cassent votre concentration disparaissent.',
+      'Démarrez par une porte de 2 minutes pour entrer dans le flow sans effort.',
+      'Alternez un bloc de 90 minutes sans interruption et 15 minutes de pause sans écran.',
+    ],
+    action: 'Laissez votre téléphone dans une autre pièce lors de votre prochaine session de travail.',
+  },
   'two-minute': {
     topic: 'Habitudes · 30s',
     kicker: 'VAINCRE LA PROCRASTINATION',
@@ -987,12 +1001,70 @@ function renderFeed() {
       const count = Math.max(0, item.likes + (isLiked ? 1 : 0) - (wasInit ? 1 : 0));
       const isSaved = savedIds.has(item.id);
 
+      const authorName =
+        item.author_full_name || item.author_username || 'Didaskoo';
+      const authorHandle = item.author_username
+        ? `@${item.author_username}`
+        : item.author_id
+          ? ''
+          : '@didaskoo';
+      const authorInitials = computeInitials(
+        item.author_full_name || authorName,
+        item.author_username || '',
+        ''
+      );
+      const authorAvatarHtml = item.author_avatar_url
+        ? `<img src="${escapeHtml(item.author_avatar_url)}" alt="" />`
+        : escapeHtml(authorInitials);
+      const authorRowHtml = item.author_id
+        ? `
+          <div class="reel-author-row">
+            <button
+              type="button"
+              class="reel-author-btn"
+              data-open-short-author="${escapeHtml(item.author_id)}"
+              data-short-id="${escapeHtml(item.id)}"
+            >
+              <span class="reel-author-avatar">${authorAvatarHtml}</span>
+              <span class="reel-author-name">${escapeHtml(authorName)}</span>
+              ${authorHandle ? `<span class="reel-author-handle">${escapeHtml(authorHandle)}</span>` : ''}
+            </button>
+          </div>
+        `
+        : `
+          <div class="reel-author-row">
+            <div class="reel-author-chip">
+              <span class="reel-author-avatar">${authorAvatarHtml}</span>
+              <span class="reel-author-name">${escapeHtml(authorName)}</span>
+              ${authorHandle ? `<span class="reel-author-handle">${escapeHtml(authorHandle)}</span>` : ''}
+            </div>
+          </div>
+        `;
+      const viewCourseHtml = item.course_id
+        ? `
+          <button
+            type="button"
+            class="reel-course-btn"
+            data-open-short-course="${escapeHtml(item.course_id)}"
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>${escapeHtml(t('viewCourse'))}</span>
+          </button>
+        `
+        : '';
+
       return `
         <section class="reel-slide" data-index="${idx}">
           <article class="reel-card" style="background: ${item.bg};" data-id="${item.id}">
-            <div class="reel-top">
-              <span class="topic-badge">${item.topic}</span>
-              <span class="slide-index">${idx + 1} / ${visibleItems.length}</span>
+            <div>
+              <div class="reel-top">
+                <span class="topic-badge">${item.topic}</span>
+                <span class="slide-index">${idx + 1} / ${visibleItems.length}</span>
+              </div>
+              ${authorRowHtml}
             </div>
 
             <div class="reel-body">
@@ -1012,18 +1084,21 @@ function renderFeed() {
               </div>
             </div>
 
-            <div class="reel-footer">
-              <div class="reel-actions">
-                <button type="button" class="action-btn like-btn ${isLiked ? 'liked' : ''}" data-id="${item.id}">
-                  <span class="icon">${isLiked ? '♥' : '♡'}</span>
-                  <span class="count">${formatLikes(count)}</span>
-                </button>
-                <button type="button" class="action-btn save-btn ${isSaved ? 'saved' : ''}" data-id="${item.id}">
-                  <span class="icon">${isSaved ? '★' : '☆'}</span>
-                  <span class="label">${isSaved ? t('saved') : t('save')}</span>
-                </button>
+            <div>
+              ${viewCourseHtml}
+              <div class="reel-footer">
+                <div class="reel-actions">
+                  <button type="button" class="action-btn like-btn ${isLiked ? 'liked' : ''}" data-id="${item.id}">
+                    <span class="icon">${isLiked ? '♥' : '♡'}</span>
+                    <span class="count">${formatLikes(count)}</span>
+                  </button>
+                  <button type="button" class="action-btn save-btn ${isSaved ? 'saved' : ''}" data-id="${item.id}">
+                    <span class="icon">${isSaved ? '★' : '☆'}</span>
+                    <span class="label">${isSaved ? t('saved') : t('save')}</span>
+                  </button>
+                </div>
+                <span class="scroll-hint">${idx < visibleItems.length - 1 ? t('scrollHint') : t('topHint')}</span>
               </div>
-              <span class="scroll-hint">${idx < visibleItems.length - 1 ? t('scrollHint') : t('topHint')}</span>
             </div>
           </article>
         </section>
@@ -1048,13 +1123,25 @@ function renderFeed() {
 async function loadShortsFromSupabase(shouldRender = true) {
   if (!sb) return;
   try {
-    const { data, error } = await sb
-      .from('reels')
-      .select('id, topic, kicker, title, lead, points, action, likes_count, gradient')
-      .order('sort_order', { ascending: true });
+    let rows = null;
+    if (currentUser) {
+      const rpcRes = await sb.rpc('list_reels');
+      if (!rpcRes.error && Array.isArray(rpcRes.data) && rpcRes.data.length > 0) {
+        rows = rpcRes.data;
+      }
+    }
+    if (!rows) {
+      const { data, error } = await sb
+        .from('reels')
+        .select('id, topic, kicker, title, lead, points, action, likes_count, gradient, author_id, course_id')
+        .order('sort_order', { ascending: true });
+      if (!error && Array.isArray(data) && data.length > 0) {
+        rows = data;
+      }
+    }
 
-    if (!error && Array.isArray(data) && data.length > 0) {
-      shorts = data.map((row) => {
+    if (rows && rows.length > 0) {
+      shorts = rows.map((row) => {
         const grad =
           Array.isArray(row.gradient) && row.gradient.length >= 3
             ? `linear-gradient(160deg, ${row.gradient[0]} 0%, ${row.gradient[1]} 52%, ${row.gradient[2]} 100%)`
@@ -1069,8 +1156,15 @@ async function loadShortsFromSupabase(shouldRender = true) {
           action: row.action,
           likes: typeof row.likes_count === 'number' ? row.likes_count : 0,
           bg: grad,
+          author_id: row.author_id || null,
+          author_username: row.author_username || null,
+          author_full_name: row.author_full_name || null,
+          author_avatar_url: row.author_avatar_url || null,
+          course_id: row.course_id || null,
+          course_title: row.course_title || null,
         };
       });
+      updateProfileStatsUI();
       if (shouldRender) renderFeed();
     }
   } catch {
@@ -1385,6 +1479,13 @@ function isViewingOwnProfile() {
 function getActiveProfileId() {
   if (viewedProfile && viewedProfile.id) return viewedProfile.id;
   return currentUser ? currentUser.id : null;
+}
+
+function getShortsForProfile(profileId) {
+  if (!profileId) return [];
+  return shorts
+    .filter((s) => s.author_id === profileId)
+    .map((s) => getLocalizedShort(s));
 }
 
 function getCoursesForProfile(profileId) {
@@ -1716,8 +1817,10 @@ async function toggleCourseSubscription(courseId) {
 function updateProfileStatsUI() {
   const own = isViewingOwnProfile();
   const targetId = getActiveProfileId();
+  const targetShorts = getShortsForProfile(targetId);
   const targetCourses = getCoursesForProfile(targetId);
   if (own) {
+    profileOwnShorts = targetShorts;
     profileOwnCourses = targetCourses;
   }
   const studentsCount = own
@@ -1728,7 +1831,7 @@ function updateProfileStatsUI() {
     : Math.max(targetCourses.length, Number(viewedProfile && viewedProfile.courses_count) || 0);
 
   if (profileStudentsCountEl) profileStudentsCountEl.textContent = String(studentsCount);
-  if (profileShortsCountEl) profileShortsCountEl.textContent = String(own ? profileOwnShorts.length : 0);
+  if (profileShortsCountEl) profileShortsCountEl.textContent = String(targetShorts.length);
   if (profileCoursesCountEl) profileCoursesCountEl.textContent = String(coursesCount);
   renderProfileShorts();
   renderProfileCourses();
@@ -1736,7 +1839,7 @@ function updateProfileStatsUI() {
 
 function renderProfileShorts() {
   if (!profileShortsList) return;
-  const list = isViewingOwnProfile() ? profileOwnShorts : [];
+  const list = getShortsForProfile(getActiveProfileId());
   if (list.length === 0) {
     profileShortsList.innerHTML = `
       <div class="profile-section-empty">
@@ -1889,6 +1992,7 @@ async function loadUserProfile(user) {
     currentProfile = null;
   }
   renderUserProfile();
+  loadShortsFromSupabase(true);
   loadCoursesCatalog();
   refreshOwnPublicStats();
 }
@@ -3820,6 +3924,29 @@ window.addEventListener('popstate', (e) => {
 feedEl.addEventListener('click', (e) => {
   if (e.target.closest('[data-clear-search]')) {
     clearFeedSearch();
+    return;
+  }
+  const authorBtn = e.target.closest('[data-open-short-author]');
+  if (authorBtn) {
+    const authorId = authorBtn.dataset.openShortAuthor || '';
+    const shortId = authorBtn.dataset.shortId || '';
+    const matchedShort = shorts.find((s) => s.id === shortId);
+    openProfileById(
+      authorId,
+      matchedShort
+        ? {
+            id: authorId,
+            username: matchedShort.author_username,
+            full_name: matchedShort.author_full_name,
+            avatar_url: matchedShort.author_avatar_url,
+          }
+        : null
+    );
+    return;
+  }
+  const courseBtn = e.target.closest('[data-open-short-course]');
+  if (courseBtn) {
+    openCourseDetail(courseBtn.dataset.openShortCourse || '');
     return;
   }
   const likeBtn = e.target.closest('.like-btn');

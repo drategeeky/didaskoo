@@ -11,7 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="../style.css?v=18" />
+    <link rel="stylesheet" href="../style.css?v=19" />
   </head>
   <body class="landing-page">
     <!-- LANDING VIEW -->
@@ -266,6 +266,19 @@
           </button>
         </div>
       </header>
+
+      <!-- SLIDING SEARCH SUGGESTIONS TAB -->
+      <div id="search-suggestions-backdrop" class="search-suggestions-backdrop" hidden></div>
+      <div
+        id="search-suggestions-tray"
+        class="search-suggestions-tray"
+        role="region"
+        aria-label="Search suggestions"
+        aria-hidden="true"
+      >
+        <div id="search-suggestions-list" class="search-suggestions-list"></div>
+        <div id="search-suggestions-footer" class="search-suggestions-footer"></div>
+      </div>
 
       <!-- Backdrop for mobile expandable left sidebar -->
       <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
@@ -1379,6 +1392,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../supabase-config.js"></script>
-    <script src="../script.js?v=18"></script>
+    <script src="../script.js?v=19"></script>
   </body>
 </html>

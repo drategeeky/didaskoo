@@ -497,6 +497,10 @@ const editProfilePanel = document.getElementById('edit-profile-panel');
 const searchPanel = document.getElementById('search-panel');
 const searchTabsEl = document.getElementById('search-tabs');
 const searchResultsEl = document.getElementById('search-results');
+const searchSuggestionsBackdrop = document.getElementById('search-suggestions-backdrop');
+const searchSuggestionsTray = document.getElementById('search-suggestions-tray');
+const searchSuggestionsListEl = document.getElementById('search-suggestions-list');
+const searchSuggestionsFooterEl = document.getElementById('search-suggestions-footer');
 const messagesPanel = document.getElementById('messages-panel');
 const notificationsPanel = document.getElementById('notifications-panel');
 const coursesPanel = document.getElementById('courses-panel');
@@ -598,6 +602,7 @@ let profileOwnShorts = [];
 let profileOwnCourses = [];
 let searchQuery = '';
 let searchSubmitted = false;
+let searchSuggestionsOpen = false;
 let searchProfilesCache = [];
 let searchProfilesLastQuery = '';
 let searchProfilesLoading = false;
@@ -1421,31 +1426,49 @@ function hasSearchInput(query) {
   );
 }
 
+function openSearchSuggestionsTray() {
+  if (!searchSuggestionsTray || !hasSearchInput(searchQuery) || searchSubmitted || feedView.hidden) {
+    closeSearchSuggestionsTray();
+    return;
+  }
+  searchSuggestionsOpen = true;
+  renderSearchSuggestionsTray();
+  searchSuggestionsTray.classList.add('open');
+  searchSuggestionsTray.setAttribute('aria-hidden', 'false');
+  if (searchSuggestionsBackdrop) searchSuggestionsBackdrop.hidden = false;
+}
+
+function closeSearchSuggestionsTray() {
+  searchSuggestionsOpen = false;
+  if (searchSuggestionsTray) {
+    searchSuggestionsTray.classList.remove('open');
+    searchSuggestionsTray.setAttribute('aria-hidden', 'true');
+  }
+  if (searchSuggestionsBackdrop) searchSuggestionsBackdrop.hidden = true;
+}
+
 async function fetchSearchProfilesWeb(query) {
   if (!hasSearchInput(query)) {
     searchProfilesToken++;
     searchProfilesCache = [];
     searchProfilesLastQuery = '';
     searchProfilesLoading = false;
-    if (activeFeedTab === 'search') {
-      renderSearchResults();
-    }
+    if (searchSuggestionsOpen) renderSearchSuggestionsTray();
+    if (activeFeedTab === 'search') renderSearchResults();
     return;
   }
   if (!sb) {
     searchProfilesCache = [];
     searchProfilesLastQuery = '';
-    if (activeFeedTab === 'search') {
-      renderSearchResults();
-    }
+    if (searchSuggestionsOpen) renderSearchSuggestionsTray();
+    if (activeFeedTab === 'search') renderSearchResults();
     return;
   }
   const trimmed = query.trim();
   const myToken = ++searchProfilesToken;
   searchProfilesLoading = true;
-  if (activeFeedTab === 'search') {
-    renderSearchResults();
-  }
+  if (searchSuggestionsOpen) renderSearchSuggestionsTray();
+  if (activeFeedTab === 'search') renderSearchResults();
   try {
     const { data, error } = await sb.rpc('search_profiles', { q: trimmed });
     if (myToken !== searchProfilesToken) return;
@@ -1458,9 +1481,8 @@ async function fetchSearchProfilesWeb(query) {
   } finally {
     if (myToken === searchProfilesToken) {
       searchProfilesLoading = false;
-      if (activeFeedTab === 'search') {
-        renderSearchResults();
-      }
+      if (searchSuggestionsOpen) renderSearchSuggestionsTray();
+      if (activeFeedTab === 'search') renderSearchResults();
     }
   }
 }
@@ -1489,6 +1511,7 @@ function submitFeedSearch(preferredTab) {
   if (!hasSearchInput(searchQuery)) return;
   clearTimeout(searchProfilesTimer);
   searchSubmitted = true;
+  closeSearchSuggestionsTray();
   if (preferredTab) {
     activeSearchTab = preferredTab;
     document.querySelectorAll('[data-search-tab]').forEach((btn) => {
@@ -1500,22 +1523,33 @@ function submitFeedSearch(preferredTab) {
   if (feedSearchInput && document.activeElement === feedSearchInput) {
     feedSearchInput.blur();
   }
+  if (activeFeedTab !== 'search') {
+    setActiveFeedTab('search');
+  } else {
+    renderSearchResults();
+  }
   if (activeSearchTab === 'profiles' && searchProfilesLastQuery !== searchQuery.trim()) {
     fetchSearchProfilesWeb(searchQuery);
   }
-  renderSearchResults();
 }
 
-function renderSearchSuggestions(q) {
+function renderSearchSuggestionsTray() {
+  if (!searchSuggestionsListEl || !searchSuggestionsFooterEl) return;
+  if (!hasSearchInput(searchQuery) || searchSubmitted) {
+    searchSuggestionsListEl.innerHTML = '';
+    searchSuggestionsFooterEl.innerHTML = '';
+    return;
+  }
   const trimmed = searchQuery.trim();
+  const q = trimmed.toLowerCase().replace(/^#/, '');
   const matchedCourses = coursesCatalog
     .filter((c) => c.title && c.title.toLowerCase().includes(q))
     .slice(0, 5);
   const matchedProfiles = searchProfilesCache.slice(0, 6);
-  const parts = [];
+  const listParts = [];
 
   if (matchedCourses.length > 0) {
-    parts.push(`
+    listParts.push(`
       <div class="search-suggestion-group">
         <span class="search-suggestion-heading">${escapeHtml(t('navCourses'))}</span>
         ${matchedCourses
@@ -1544,7 +1578,7 @@ function renderSearchSuggestions(q) {
   }
 
   if (matchedProfiles.length > 0) {
-    parts.push(`
+    listParts.push(`
       <div class="search-suggestion-group">
         <span class="search-suggestion-heading">${escapeHtml(t('searchTabProfiles'))}</span>
         ${matchedProfiles
@@ -1576,13 +1610,18 @@ function renderSearchSuggestions(q) {
       </div>
     `);
   } else if (searchProfilesLoading) {
-    parts.push(
+    listParts.push(
       `<p class="search-suggestion-status">${escapeHtml(t('searchSuggestionsLoading'))}</p>`
     );
   }
 
-  parts.push(`
-    <button type="button" class="search-suggestion-row" data-suggest-submit="1">
+  searchSuggestionsListEl.innerHTML = listParts.join('');
+  searchSuggestionsFooterEl.innerHTML = `
+    <button
+      type="button"
+      class="search-suggestion-row search-suggestion-footer-row"
+      data-suggest-submit="1"
+    >
       <span class="search-suggestion-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none">
           <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
@@ -1591,9 +1630,7 @@ function renderSearchSuggestions(q) {
       </span>
       <span class="search-suggestion-query">${escapeHtml(t('searchForQuery'))} “${escapeHtml(trimmed)}”</span>
     </button>
-  `);
-
-  searchResultsEl.innerHTML = parts.join('');
+  `;
 }
 
 function renderSearchResults() {
@@ -1602,16 +1639,11 @@ function renderSearchResults() {
   if (searchTabsEl) {
     searchTabsEl.hidden = !(hasInput && searchSubmitted);
   }
-  if (!hasInput) {
+  if (!hasInput || !searchSubmitted) {
     searchResultsEl.innerHTML = '';
     return;
   }
   const q = searchQuery.trim().toLowerCase().replace(/^#/, '');
-
-  if (!searchSubmitted) {
-    renderSearchSuggestions(q);
-    return;
-  }
 
   if (activeSearchTab === 'courses') {
     searchResultsEl.innerHTML = `<p class="search-empty">${escapeHtml(t('searchCoursesEmpty'))}</p>`;
@@ -1715,6 +1747,7 @@ function setActiveFeedTab(tab) {
 function clearFeedSearch() {
   searchQuery = '';
   searchSubmitted = false;
+  closeSearchSuggestionsTray();
   clearTimeout(searchProfilesTimer);
   searchProfilesToken++;
   searchProfilesCache = [];
@@ -1723,7 +1756,7 @@ function clearFeedSearch() {
   if (feedSearchInput) feedSearchInput.value = '';
   if (feedSearchClear) feedSearchClear.hidden = true;
   if (activeFeedTab === 'search') {
-    renderSearchResults();
+    setActiveFeedTab(lastNonSearchTab || 'feed');
   }
   renderFeed();
   if (feedEl) feedEl.scrollTop = 0;
@@ -1732,15 +1765,16 @@ function clearFeedSearch() {
 function openMobileSearch() {
   closeAppSidebar();
   if (feedTopbar) feedTopbar.classList.add('search-open');
-  if (activeFeedTab !== 'search') {
-    setActiveFeedTab('search');
-  }
   if (feedSearchInput) {
     feedSearchInput.focus();
+  }
+  if (hasSearchInput(searchQuery) && !searchSubmitted) {
+    openSearchSuggestionsTray();
   }
 }
 
 function closeMobileSearch(shouldExitSearch = true) {
+  closeSearchSuggestionsTray();
   if (feedTopbar) feedTopbar.classList.remove('search-open');
   if (feedSearchInput && document.activeElement === feedSearchInput) {
     feedSearchInput.blur();
@@ -2757,8 +2791,9 @@ if (feedSearchClear) {
 
 if (feedSearchInput) {
   feedSearchInput.addEventListener('focus', () => {
-    if (!feedView.hidden && activeFeedTab !== 'search') {
-      setActiveFeedTab('search');
+    if (!feedView.hidden && hasSearchInput(searchQuery)) {
+      searchSubmitted = false;
+      openSearchSuggestionsTray();
     }
   });
 
@@ -2766,30 +2801,37 @@ if (feedSearchInput) {
     searchQuery = feedSearchInput.value;
     searchSubmitted = false;
     if (feedSearchClear) feedSearchClear.hidden = searchQuery.length === 0;
-    if (!feedView.hidden && activeFeedTab !== 'search') {
-      setActiveFeedTab('search');
-    }
     clearTimeout(searchProfilesTimer);
     if (!hasSearchInput(searchQuery)) {
       searchProfilesToken++;
       searchProfilesCache = [];
       searchProfilesLastQuery = '';
       searchProfilesLoading = false;
+      closeSearchSuggestionsTray();
     } else {
+      openSearchSuggestionsTray();
       searchProfilesTimer = setTimeout(() => {
         fetchSearchProfilesWeb(searchQuery);
       }, 220);
     }
-    renderSearchResults();
   });
 
   feedSearchInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      if (!feedView.hidden && activeFeedTab !== 'search') {
-        setActiveFeedTab('search');
-      }
       submitFeedSearch();
+    } else if (e.key === 'Escape') {
+      closeSearchSuggestionsTray();
+      feedSearchInput.blur();
+    }
+  });
+}
+
+if (searchSuggestionsBackdrop) {
+  searchSuggestionsBackdrop.addEventListener('click', () => {
+    closeSearchSuggestionsTray();
+    if (feedSearchInput && document.activeElement === feedSearchInput) {
+      feedSearchInput.blur();
     }
   });
 }
@@ -2800,8 +2842,8 @@ document.querySelectorAll('[data-search-tab]').forEach((btn) => {
   });
 });
 
-if (searchResultsEl) {
-  searchResultsEl.addEventListener('click', (e) => {
+if (searchSuggestionsTray) {
+  searchSuggestionsTray.addEventListener('click', (e) => {
     const profileBtn = e.target.closest('[data-suggest-profile]');
     if (profileBtn) {
       const value = profileBtn.dataset.suggestProfile || '';

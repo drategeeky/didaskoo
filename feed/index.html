@@ -178,13 +178,46 @@
     <!-- SHORTS FEED VIEW -->
     <div id="feed-view" hidden>
       <header class="topbar">
-        <div class="topbar-side"></div>
+        <div class="topbar-side">
+          <button
+            type="button"
+            id="signout-btn"
+            class="signout-btn"
+            aria-label="Sign out"
+            title="Sign out"
+            hidden
+          >
+            <svg class="signout-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M16 17l5-5-5-5"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M21 12H9"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+        </div>
         <button type="button" class="logo-wrap logo-btn" data-open-landing aria-label="Didaskoo Home">
           <img src="../assets/icon-glasses.png" alt="Didaskoo icon" />
         </button>
         <div class="topbar-side topbar-right">
-          <button type="button" id="signout-btn" class="signout-btn" data-i18n="signOut" hidden>
-            Sign out
+          <button type="button" id="open-app-btn" class="open-app-btn" data-i18n="openApp">
+            Open app
           </button>
         </div>
       </header>

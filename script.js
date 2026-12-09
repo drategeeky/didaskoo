@@ -22,6 +22,7 @@ const I18N = {
     androidSub: 'Get it on',
     copyright: '© 2026 Didaskoo. All rights reserved.',
     signOut: 'Sign out',
+    openApp: 'Open app',
     tryToday: 'Try This Today',
     save: 'Save',
     saved: 'Saved',
@@ -81,6 +82,7 @@ const I18N = {
     androidSub: 'Disponible sur',
     copyright: '© 2026 Didaskoo. Tous droits réservés.',
     signOut: 'Déconnexion',
+    openApp: 'Ouvrir l’app',
     tryToday: 'À essayer aujourd’hui',
     save: 'Enregistrer',
     saved: 'Enregistré',
@@ -350,8 +352,15 @@ const feedView = document.getElementById('feed-view');
 const signupView = document.getElementById('signup-view');
 const feedEl = document.getElementById('feed');
 const signoutBtn = document.getElementById('signout-btn');
+const openAppBtn = document.getElementById('open-app-btn');
 const menuToggle = document.getElementById('menu-toggle');
 const mobileMenu = document.getElementById('mobile-menu');
+
+const APP_REDIRECT_CONFIG = {
+  deepLink: 'didaskoo://feed',
+  iosStoreUrl: '',
+  androidStoreUrl: '',
+};
 
 const authModal = document.getElementById('auth-modal');
 const authTitle = document.getElementById('auth-title');
@@ -468,6 +477,10 @@ function applyLanguage(lang, persist = false) {
   if (signupPasswordInput) signupPasswordInput.placeholder = t('passwordPlaceholder');
   if (signupConfirmPasswordInput) {
     signupConfirmPasswordInput.placeholder = t('confirmPasswordPlaceholder');
+  }
+  if (signoutBtn) {
+    signoutBtn.setAttribute('aria-label', t('signOut'));
+    signoutBtn.title = t('signOut');
   }
   renderUsernameStatus();
   updatePasswordMismatchUI();
@@ -1172,6 +1185,61 @@ if (signoutBtn) {
     updateUserUI(null);
     showView('landing', true);
   });
+}
+
+function redirectToApp() {
+  const ua = navigator.userAgent || '';
+  const isIOS = /iPhone|iPad|iPod/i.test(ua);
+  const isAndroid = /Android/i.test(ua);
+  const fallbackStoreUrl = isIOS
+    ? APP_REDIRECT_CONFIG.iosStoreUrl
+    : isAndroid
+      ? APP_REDIRECT_CONFIG.androidStoreUrl
+      : '';
+
+  const openFallback = () => {
+    if (fallbackStoreUrl) {
+      window.location.href = fallbackStoreUrl;
+      return;
+    }
+    showView('landing', false);
+    const downloadSection = document.getElementById('download');
+    if (downloadSection) {
+      downloadSection.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  if (!APP_REDIRECT_CONFIG.deepLink) {
+    openFallback();
+    return;
+  }
+
+  let handled = false;
+  const cleanup = () => {
+    handled = true;
+    clearTimeout(timer);
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+    window.removeEventListener('pagehide', cleanup);
+  };
+  const onVisibilityChange = () => {
+    if (document.hidden) cleanup();
+  };
+
+  document.addEventListener('visibilitychange', onVisibilityChange);
+  window.addEventListener('pagehide', cleanup);
+
+  const timer = setTimeout(() => {
+    if (!handled) {
+      cleanup();
+      openFallback();
+    }
+  }, 1000);
+
+  window.location.href = APP_REDIRECT_CONFIG.deepLink;
+}
+
+if (openAppBtn) {
+  openAppBtn.addEventListener('click', redirectToApp);
 }
 
 // Back to landing

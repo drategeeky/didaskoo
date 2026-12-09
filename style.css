@@ -575,22 +575,56 @@ body.landing-page {
 }
 
 .signout-btn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
   border: none;
+  border-radius: 12px;
   background: transparent;
-  font-family: var(--font-heading);
-  font-size: 13.5px;
-  font-weight: 800;
   color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
-  padding: 6px 10px;
-  border-radius: 999px;
-  white-space: nowrap;
-  transition: color 0.16s ease, background 0.16s ease;
+  transition: color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+}
+
+.signout-btn[hidden] {
+  display: none;
 }
 
 .signout-btn:hover {
   color: var(--violet);
   background: rgba(111, 81, 237, 0.08);
+}
+
+.signout-icon {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+.open-app-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 13px;
+  border: none;
+  border-radius: 999px;
+  background: var(--brand-gradient);
+  color: #ffffff;
+  font-family: var(--font-heading);
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(111, 81, 237, 0.24);
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+.open-app-btn:active {
+  transform: scale(0.97);
 }
 
 /* ================= AUTH MODAL ================= */
@@ -1191,6 +1225,14 @@ body.landing-page {
 
 /* Mobile layout for landing banner, hero buttons, and full-height shorts feed */
 @media (max-width: 640px) {
+  .topbar {
+    padding: 0 14px;
+  }
+
+  .open-app-btn {
+    display: inline-flex;
+  }
+
   .banner-inner {
     padding: 0 16px;
   }

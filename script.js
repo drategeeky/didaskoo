@@ -23,6 +23,11 @@ const I18N = {
     copyright: '© 2026 Didaskoo. All rights reserved.',
     signOut: 'Sign out',
     openApp: 'Open app',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
+    pullToRefresh: 'Pull to refresh',
+    releaseToRefresh: 'Release to refresh',
+    refreshing: 'Refreshing...',
     tryToday: 'Try This Today',
     save: 'Save',
     saved: 'Saved',
@@ -83,6 +88,11 @@ const I18N = {
     copyright: '© 2026 Didaskoo. Tous droits réservés.',
     signOut: 'Déconnexion',
     openApp: 'Ouvrir l’app',
+    showPassword: 'Afficher le mot de passe',
+    hidePassword: 'Masquer le mot de passe',
+    pullToRefresh: 'Tirer pour actualiser',
+    releaseToRefresh: 'Relâcher pour actualiser',
+    refreshing: 'Actualisation...',
     tryToday: 'À essayer aujourd’hui',
     save: 'Enregistrer',
     saved: 'Enregistré',
@@ -351,6 +361,8 @@ const landingView = document.getElementById('landing-view');
 const feedView = document.getElementById('feed-view');
 const signupView = document.getElementById('signup-view');
 const feedEl = document.getElementById('feed');
+const feedRefreshIndicator = document.getElementById('feed-refresh-indicator');
+const feedRefreshLabel = document.getElementById('feed-refresh-label');
 const signoutBtn = document.getElementById('signout-btn');
 const openAppBtn = document.getElementById('open-app-btn');
 const menuToggle = document.getElementById('menu-toggle');
@@ -366,6 +378,7 @@ const authModal = document.getElementById('auth-modal');
 const authTitle = document.getElementById('auth-title');
 const authForm = document.getElementById('auth-form');
 const authEmail = document.getElementById('auth-email');
+const authPasswordWrap = document.getElementById('auth-password-wrap');
 const authPassword = document.getElementById('auth-password');
 const authMessage = document.getElementById('auth-message');
 const authSubmit = document.getElementById('auth-submit');
@@ -397,6 +410,8 @@ let usernameCheckToken = 0;
 let likedIds = new Set();
 let initialLikedIds = new Set();
 let savedIds = new Set();
+let isRefreshingFeed = false;
+let lastFeedRefreshAt = 0;
 
 if (signupDobInput) {
   signupDobInput.max = new Date().toISOString().split('T')[0];
@@ -482,6 +497,7 @@ function applyLanguage(lang, persist = false) {
     signoutBtn.setAttribute('aria-label', t('signOut'));
     signoutBtn.title = t('signOut');
   }
+  updatePasswordToggleLabels();
   renderUsernameStatus();
   updatePasswordMismatchUI();
   setAuthModalMode(authMode);
@@ -697,6 +713,42 @@ async function loadUserInteractions(userId) {
   renderFeed();
 }
 
+function setPasswordVisibility(input, toggleBtn, visible) {
+  if (!input || !toggleBtn) return;
+  input.type = visible ? 'text' : 'password';
+  toggleBtn.classList.toggle('is-visible', visible);
+  toggleBtn.setAttribute('aria-pressed', String(visible));
+  const label = visible ? t('hidePassword') : t('showPassword');
+  toggleBtn.setAttribute('aria-label', label);
+  toggleBtn.title = label;
+}
+
+function updatePasswordToggleLabels() {
+  document.querySelectorAll('[data-password-toggle]').forEach((btn) => {
+    const input = document.getElementById(btn.dataset.passwordToggle);
+    const visible = Boolean(input && input.type === 'text');
+    const label = visible ? t('hidePassword') : t('showPassword');
+    btn.setAttribute('aria-label', label);
+    btn.title = label;
+  });
+}
+
+function resetPasswordVisibility(inputIds) {
+  inputIds.forEach((id) => {
+    const input = document.getElementById(id);
+    const btn = document.querySelector(`[data-password-toggle="${id}"]`);
+    setPasswordVisibility(input, btn, false);
+  });
+}
+
+document.querySelectorAll('[data-password-toggle]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const input = document.getElementById(btn.dataset.passwordToggle);
+    if (!input) return;
+    setPasswordVisibility(input, btn, input.type === 'password');
+  });
+});
+
 function setAuthModalMode(mode) {
   authMode = mode;
   const isSignup = mode === 'signup';
@@ -706,8 +758,10 @@ function setAuthModalMode(mode) {
   authEmail.type = isSignup ? 'email' : 'text';
   authEmail.autocomplete = isSignup ? 'email' : 'username';
   authEmail.placeholder = isSignup ? t('emailPlaceholder') : t('emailOrUsernamePlaceholder');
+  if (authPasswordWrap) authPasswordWrap.hidden = isSignup;
   authPassword.hidden = isSignup;
   authPassword.required = !isSignup;
+  resetPasswordVisibility(['auth-password']);
   if (isSignup) {
     authPassword.value = '';
   } else {
@@ -787,6 +841,7 @@ function openCompleteSignupPage(email) {
   if (signupDobInput) signupDobInput.value = '';
   if (signupPasswordInput) signupPasswordInput.value = '';
   if (signupConfirmPasswordInput) signupConfirmPasswordInput.value = '';
+  resetPasswordVisibility(['signup-password', 'signup-confirm-password']);
   if (signupMessage) signupMessage.hidden = true;
   if (signupGotoSigninBtn) signupGotoSigninBtn.hidden = true;
   usernameCheckState = 'idle';
@@ -903,6 +958,10 @@ document.querySelectorAll('[data-scroll-target]').forEach((link) => {
     closeMobileMenu();
     const id = link.dataset.scrollTarget;
     if (id === 'top') {
+      if (currentUser) {
+        showView('feed', true);
+        return;
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
       const target = document.getElementById(id);
@@ -1242,9 +1301,143 @@ if (openAppBtn) {
   openAppBtn.addEventListener('click', redirectToApp);
 }
 
-// Back to landing
+function showFeedRefreshIndicator(labelKey, refreshing = false) {
+  if (!feedRefreshIndicator) return;
+  if (feedRefreshLabel) feedRefreshLabel.textContent = t(labelKey);
+  feedRefreshIndicator.classList.toggle('is-refreshing', refreshing);
+  feedRefreshIndicator.hidden = false;
+}
+
+function hideFeedRefreshIndicator() {
+  if (!feedRefreshIndicator) return;
+  feedRefreshIndicator.classList.remove('is-refreshing');
+  feedRefreshIndicator.hidden = true;
+}
+
+async function refreshFeed() {
+  if (isRefreshingFeed) return;
+  isRefreshingFeed = true;
+  lastFeedRefreshAt = Date.now();
+  showFeedRefreshIndicator('refreshing', true);
+  feedEl.scrollTo({ top: 0, behavior: 'smooth' });
+
+  const minDelay = new Promise((resolve) => setTimeout(resolve, 420));
+  try {
+    await Promise.all([
+      loadShortsFromSupabase(),
+      currentUser ? loadUserInteractions(currentUser.id) : Promise.resolve(),
+      minDelay,
+    ]);
+    renderFeed();
+  } finally {
+    isRefreshingFeed = false;
+    hideFeedRefreshIndicator();
+  }
+}
+
+// Pull-down (touch) and scroll-up (wheel/trackpad) refresh at the top of the feed
+let pullStartY = 0;
+let pullDistance = 0;
+let isPullTracking = false;
+
+feedEl.addEventListener(
+  'touchstart',
+  (e) => {
+    if (feedView.hidden || isRefreshingFeed || feedEl.scrollTop > 1 || e.touches.length !== 1) {
+      isPullTracking = false;
+      return;
+    }
+    pullStartY = e.touches[0].clientY;
+    pullDistance = 0;
+    isPullTracking = true;
+  },
+  { passive: true }
+);
+
+feedEl.addEventListener(
+  'touchmove',
+  (e) => {
+    if (!isPullTracking || isRefreshingFeed || e.touches.length !== 1) return;
+    if (feedEl.scrollTop > 1) {
+      isPullTracking = false;
+      pullDistance = 0;
+      hideFeedRefreshIndicator();
+      return;
+    }
+    const dy = e.touches[0].clientY - pullStartY;
+    if (dy > 14) {
+      pullDistance = dy;
+      showFeedRefreshIndicator(dy >= 64 ? 'releaseToRefresh' : 'pullToRefresh', false);
+    } else if (pullDistance > 0) {
+      pullDistance = 0;
+      hideFeedRefreshIndicator();
+    }
+  },
+  { passive: true }
+);
+
+function handlePullEnd() {
+  if (!isPullTracking) return;
+  const shouldRefresh = pullDistance >= 64;
+  isPullTracking = false;
+  pullDistance = 0;
+  if (shouldRefresh) {
+    refreshFeed();
+  } else if (!isRefreshingFeed) {
+    hideFeedRefreshIndicator();
+  }
+}
+
+feedEl.addEventListener('touchend', handlePullEnd, { passive: true });
+feedEl.addEventListener('touchcancel', handlePullEnd, { passive: true });
+
+let wheelUpAccum = 0;
+let wheelResetTimer = null;
+
+feedEl.addEventListener(
+  'wheel',
+  (e) => {
+    if (feedView.hidden || isRefreshingFeed) return;
+    if (feedEl.scrollTop <= 1 && e.deltaY < 0) {
+      if (Date.now() - lastFeedRefreshAt < 1500) return;
+      wheelUpAccum += -e.deltaY;
+      clearTimeout(wheelResetTimer);
+      wheelResetTimer = setTimeout(() => {
+        wheelUpAccum = 0;
+      }, 320);
+      if (wheelUpAccum >= 70) {
+        wheelUpAccum = 0;
+        refreshFeed();
+      }
+    } else {
+      wheelUpAccum = 0;
+    }
+  },
+  { passive: true }
+);
+
+// Glasses icon: refresh feed if already in feed, redirect to feed if signed in, otherwise landing
+document.querySelectorAll('[data-logo-action="feed"]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    if (!feedView.hidden) {
+      refreshFeed();
+    } else if (currentUser) {
+      showView('feed', true);
+    } else {
+      showView('landing', true);
+    }
+  });
+});
+
+// Back to landing (or feed if already signed in)
 document.querySelectorAll('[data-open-landing]').forEach((btn) => {
-  btn.addEventListener('click', () => showView('landing', true));
+  btn.addEventListener('click', () => {
+    if (currentUser) {
+      showView('feed', true);
+    } else {
+      showView('landing', true);
+    }
+  });
 });
 
 // Browser Back / Forward support

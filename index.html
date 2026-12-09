@@ -212,7 +212,7 @@
             </svg>
           </button>
         </div>
-        <button type="button" class="logo-wrap logo-btn" data-open-landing aria-label="Didaskoo Home">
+        <button type="button" class="logo-wrap logo-btn" data-logo-action="feed" aria-label="Didaskoo Feed">
           <img src="assets/icon-glasses.png" alt="Didaskoo icon" />
         </button>
         <div class="topbar-side topbar-right">
@@ -221,6 +221,11 @@
           </button>
         </div>
       </header>
+
+      <div id="feed-refresh-indicator" class="feed-refresh-indicator" aria-live="polite" hidden>
+        <span class="feed-refresh-spinner" aria-hidden="true"></span>
+        <span id="feed-refresh-label" class="feed-refresh-label" data-i18n="refreshing">Refreshing...</span>
+      </div>
 
       <main id="feed" class="feed" aria-label="Self-improvement shorts"></main>
     </div>
@@ -350,30 +355,132 @@
 
             <div class="field-group">
               <label for="signup-password" class="field-label" data-i18n="passwordLabel">Password</label>
-              <input
-                type="password"
-                id="signup-password"
-                class="auth-input"
-                placeholder="Password (min. 6 characters)"
-                autocomplete="new-password"
-                minlength="6"
-                required
-              />
+              <div class="password-field">
+                <input
+                  type="password"
+                  id="signup-password"
+                  class="auth-input auth-input-password"
+                  placeholder="Password (min. 6 characters)"
+                  autocomplete="new-password"
+                  minlength="6"
+                  required
+                />
+                <button
+                  type="button"
+                  class="password-toggle"
+                  data-password-toggle="signup-password"
+                  aria-label="Show password"
+                  aria-pressed="false"
+                >
+                  <svg class="eye-icon eye-open" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path
+                      d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                    <circle
+                      cx="12"
+                      cy="12"
+                      r="3"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                  <svg class="eye-icon eye-closed" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path
+                      d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 7 11 7a21.8 21.8 0 0 1-3.17 4.49"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                    <path
+                      d="M14.12 14.12a3 3 0 1 1-4.24-4.24"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                    <path
+                      d="M1 1l22 22"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </button>
+              </div>
             </div>
 
             <div class="field-group">
               <label for="signup-confirm-password" class="field-label" data-i18n="confirmPasswordLabel">
                 Confirm password
               </label>
-              <input
-                type="password"
-                id="signup-confirm-password"
-                class="auth-input"
-                placeholder="Confirm password"
-                autocomplete="new-password"
-                minlength="6"
-                required
-              />
+              <div class="password-field">
+                <input
+                  type="password"
+                  id="signup-confirm-password"
+                  class="auth-input auth-input-password"
+                  placeholder="Confirm password"
+                  autocomplete="new-password"
+                  minlength="6"
+                  required
+                />
+                <button
+                  type="button"
+                  class="password-toggle"
+                  data-password-toggle="signup-confirm-password"
+                  aria-label="Show password"
+                  aria-pressed="false"
+                >
+                  <svg class="eye-icon eye-open" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path
+                      d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                    <circle
+                      cx="12"
+                      cy="12"
+                      r="3"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                  <svg class="eye-icon eye-closed" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path
+                      d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 7 11 7a21.8 21.8 0 0 1-3.17 4.49"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                    <path
+                      d="M14.12 14.12a3 3 0 1 1-4.24-4.24"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                    <path
+                      d="M1 1l22 22"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </button>
+              </div>
               <p id="signup-password-status" class="field-status field-status-error" hidden></p>
             </div>
 
@@ -443,14 +550,65 @@
             autocomplete="email"
             required
           />
-          <input
-            type="password"
-            id="auth-password"
-            class="auth-input"
-            placeholder="Password (min. 6 characters)"
-            minlength="6"
-            required
-          />
+          <div id="auth-password-wrap" class="password-field">
+            <input
+              type="password"
+              id="auth-password"
+              class="auth-input auth-input-password"
+              placeholder="Password (min. 6 characters)"
+              minlength="6"
+              required
+            />
+            <button
+              type="button"
+              class="password-toggle"
+              data-password-toggle="auth-password"
+              aria-label="Show password"
+              aria-pressed="false"
+            >
+              <svg class="eye-icon eye-open" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <circle
+                  cx="12"
+                  cy="12"
+                  r="3"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <svg class="eye-icon eye-closed" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 7 11 7a21.8 21.8 0 0 1-3.17 4.49"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M14.12 14.12a3 3 0 1 1-4.24-4.24"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M1 1l22 22"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+          </div>
           <p id="auth-message" class="auth-message" hidden></p>
           <button type="submit" id="auth-submit" class="btn btn-primary auth-submit">
             Create account

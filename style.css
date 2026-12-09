@@ -1440,10 +1440,45 @@ body.landing-page {
   display: none;
 }
 
+.profile-content {
+  width: 100%;
+  max-width: 520px;
+  padding: 6px 4px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.edit-profile-page {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.edit-profile-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.edit-profile-card {
+  max-width: none;
+  align-items: stretch;
+  text-align: left;
+}
+
+.edit-profile-title {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
 .profile-edit-btn {
   padding: 11px 18px;
   font-size: 14.5px;
-  margin-bottom: 18px;
+  margin-bottom: 22px;
 }
 
 .profile-edit-form {
@@ -1451,22 +1486,13 @@ body.landing-page {
   text-align: left;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-bottom: 20px;
-  padding: 16px;
-  border-radius: 18px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-}
-
-.profile-edit-form[hidden] {
-  display: none;
+  gap: 14px;
 }
 
 .profile-edit-actions {
   display: flex;
   gap: 10px;
-  margin-top: 4px;
+  margin-top: 6px;
 }
 
 .profile-edit-action {

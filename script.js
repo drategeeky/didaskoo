@@ -459,6 +459,7 @@ const appSidebar = document.getElementById('app-sidebar');
 const sidebarBackdrop = document.getElementById('sidebar-backdrop');
 const sidebarCloseBtn = document.getElementById('sidebar-close');
 const profilePanel = document.getElementById('profile-panel');
+const editProfilePanel = document.getElementById('edit-profile-panel');
 const messagesPanel = document.getElementById('messages-panel');
 const notificationsPanel = document.getElementById('notifications-panel');
 const coursesPanel = document.getElementById('courses-panel');
@@ -470,6 +471,7 @@ const profileDobEl = document.getElementById('profile-dob');
 const profileLikesCountEl = document.getElementById('profile-likes-count');
 const profileSavesCountEl = document.getElementById('profile-saves-count');
 const profileEditBtn = document.getElementById('profile-edit-btn');
+const profileEditBackBtn = document.getElementById('profile-edit-back');
 const profileEditForm = document.getElementById('profile-edit-form');
 const editProfileUsernameInput = document.getElementById('edit-profile-username');
 const editProfileNameInput = document.getElementById('edit-profile-name');
@@ -1241,15 +1243,13 @@ function openProfileEditor() {
   if (editProfileNameInput) editProfileNameInput.value = fullName;
   if (editProfileDobInput) editProfileDobInput.value = dob;
   if (profileEditMessage) profileEditMessage.hidden = true;
-  if (profileEditBtn) profileEditBtn.hidden = true;
-  if (profileEditForm) profileEditForm.hidden = false;
+  setActiveFeedTab('edit-profile');
   if (editProfileNameInput) editProfileNameInput.focus();
 }
 
 function closeProfileEditor() {
-  if (profileEditForm) profileEditForm.hidden = true;
-  if (profileEditBtn) profileEditBtn.hidden = false;
   if (profileEditMessage) profileEditMessage.hidden = true;
+  setActiveFeedTab('profile');
 }
 
 function renderUserProfile() {
@@ -1349,6 +1349,7 @@ function setActiveFeedTab(tab) {
   activeFeedTab = tab;
   if (feedEl) feedEl.hidden = tab !== 'feed';
   if (profilePanel) profilePanel.hidden = tab !== 'profile';
+  if (editProfilePanel) editProfilePanel.hidden = tab !== 'edit-profile';
   if (messagesPanel) messagesPanel.hidden = tab !== 'messages';
   if (notificationsPanel) notificationsPanel.hidden = tab !== 'notifications';
   if (coursesPanel) coursesPanel.hidden = tab !== 'courses';
@@ -1357,15 +1358,13 @@ function setActiveFeedTab(tab) {
     hideFeedRefreshIndicator();
     closeMobileSearch(false);
   }
-  if (tab !== 'profile') {
-    closeProfileEditor();
-  }
   if (tab === 'profile') {
     renderUserProfile();
     setActiveProfileSection(activeProfileSection);
   }
+  const highlightedTab = tab === 'edit-profile' ? 'profile' : tab;
   document.querySelectorAll('[data-feed-tab]').forEach((btn) => {
-    const isActive = btn.dataset.feedTab === tab;
+    const isActive = btn.dataset.feedTab === highlightedTab;
     btn.classList.toggle('active', isActive);
     if (isActive) btn.setAttribute('aria-current', 'page');
     else btn.removeAttribute('aria-current');
@@ -1914,7 +1913,6 @@ if (signupDetailsForm) {
 
 async function performSignOut() {
   closeAppSidebar();
-  closeProfileEditor();
   activeFeedTab = 'feed';
   currentProfile = null;
   if (sb) await sb.auth.signOut();
@@ -1931,14 +1929,15 @@ document.querySelectorAll('[data-settings-signout]').forEach((btn) => {
 });
 
 document.querySelectorAll('[data-open-edit-profile]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    setActiveFeedTab('profile');
-    openProfileEditor();
-  });
+  btn.addEventListener('click', openProfileEditor);
 });
 
 if (profileEditBtn) {
   profileEditBtn.addEventListener('click', openProfileEditor);
+}
+
+if (profileEditBackBtn) {
+  profileEditBackBtn.addEventListener('click', closeProfileEditor);
 }
 
 if (profileEditCancelBtn) {

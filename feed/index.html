@@ -11,7 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="../style.css?v=13" />
+    <link rel="stylesheet" href="../style.css?v=14" />
   </head>
   <body class="landing-page">
     <!-- LANDING VIEW -->
@@ -472,10 +472,98 @@
       <!-- PROFILE PANEL (frameless, directly on background) -->
       <section id="profile-panel" class="app-panel app-panel-top" aria-label="Profile" hidden>
         <div class="profile-content">
-          <div class="profile-avatar-lg" data-user-avatar>
-            <img class="profile-avatar-img" data-user-avatar-img alt="" hidden />
-            <span class="profile-avatar-initials" data-user-avatar-initials>D</span>
+          <div class="profile-avatar-wrap">
+            <div class="profile-avatar-lg" data-user-avatar>
+              <img class="profile-avatar-img" data-user-avatar-img crossorigin="anonymous" alt="" hidden />
+              <span class="profile-avatar-initials" data-user-avatar-initials>D</span>
+            </div>
+            <button
+              type="button"
+              id="profile-avatar-edit-btn"
+              class="profile-avatar-edit-btn"
+              aria-label="Modify profile picture"
+              title="Modify profile picture"
+              aria-haspopup="menu"
+              aria-expanded="false"
+            >
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M12 20h9"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+
+            <div id="avatar-menu" class="avatar-menu" role="menu" hidden>
+              <button type="button" class="avatar-menu-item" role="menuitem" data-avatar-action="resize">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path
+                    d="M6 2v14a2 2 0 0 0 2 2h14"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    d="M18 22V8a2 2 0 0 0-2-2H2"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                <span data-i18n="avatarResize">Resize</span>
+              </button>
+
+              <button
+                type="button"
+                class="avatar-menu-item avatar-menu-camera"
+                role="menuitem"
+                data-avatar-action="camera"
+              >
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path
+                    d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                  <circle cx="12" cy="13" r="4" stroke="currentColor" stroke-width="2" />
+                </svg>
+                <span data-i18n="avatarTakePhoto">Take a new one</span>
+              </button>
+
+              <button type="button" class="avatar-menu-item" role="menuitem" data-avatar-action="library">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" stroke-width="2" />
+                  <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor" />
+                  <path
+                    d="M21 15l-5-5L5 21"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                <span data-i18n="avatarFromLibrary">Update from library</span>
+              </button>
+            </div>
+
+            <input type="file" id="avatar-camera-input" accept="image/*" capture="user" hidden />
+            <input type="file" id="avatar-library-input" accept="image/*" hidden />
           </div>
+          <p id="profile-avatar-status" class="profile-avatar-status" hidden></p>
           <h1 id="profile-name" class="panel-title">Didaskoo Member</h1>
           <p id="profile-username" class="profile-handle"></p>
 
@@ -1007,6 +1095,55 @@
       </main>
     </div>
 
+    <!-- AVATAR RESIZE / CROP MODAL -->
+    <div id="avatar-resize-modal" class="auth-backdrop" hidden>
+      <div class="auth-card avatar-crop-card" role="dialog" aria-modal="true" aria-labelledby="avatar-crop-title">
+        <button type="button" id="avatar-crop-close" class="auth-close" aria-label="Close">×</button>
+        <h2 id="avatar-crop-title" class="auth-title" data-i18n="avatarResizeTitle">Resize photo</h2>
+        <p class="avatar-crop-hint" data-i18n="avatarResizeHint">Drag to reposition and zoom to fit.</p>
+
+        <div id="avatar-crop-stage" class="avatar-crop-stage">
+          <img id="avatar-crop-img" class="avatar-crop-img" alt="" draggable="false" />
+        </div>
+
+        <div class="avatar-zoom-row">
+          <span class="avatar-zoom-icon" aria-hidden="true">−</span>
+          <input
+            type="range"
+            id="avatar-zoom-slider"
+            class="avatar-zoom-slider"
+            min="1"
+            max="3"
+            step="0.02"
+            value="1"
+            aria-label="Zoom"
+          />
+          <span class="avatar-zoom-icon" aria-hidden="true">+</span>
+        </div>
+
+        <p id="avatar-crop-message" class="auth-message" hidden></p>
+
+        <div class="profile-edit-actions avatar-crop-actions">
+          <button
+            type="button"
+            id="avatar-crop-cancel"
+            class="btn btn-secondary profile-edit-action"
+            data-i18n="cancel"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            id="avatar-crop-save"
+            class="btn btn-primary profile-edit-action"
+            data-i18n="saveChanges"
+          >
+            Save changes
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- AUTH MODAL -->
     <div id="auth-modal" class="auth-backdrop" hidden>
       <div class="auth-card" role="dialog" aria-modal="true" aria-labelledby="auth-title">
@@ -1195,6 +1332,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../supabase-config.js"></script>
-    <script src="../script.js?v=13"></script>
+    <script src="../script.js?v=14"></script>
   </body>
 </html>

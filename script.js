@@ -38,6 +38,15 @@ const I18N = {
     addCourse: 'Add course',
     postShortComingSoon: 'Short posting is coming soon!',
     addCourseComingSoon: 'Course creation is coming soon!',
+    avatarModifyLabel: 'Modify profile picture',
+    avatarResize: 'Resize',
+    avatarTakePhoto: 'Take a new one',
+    avatarFromLibrary: 'Update from library',
+    avatarResizeTitle: 'Resize photo',
+    avatarResizeHint: 'Drag to reposition and zoom to fit.',
+    avatarNoPhotoYet: 'Upload a photo first before resizing.',
+    avatarUpdated: 'Profile picture updated!',
+    avatarUploadFailed: 'Could not update profile picture.',
     profileShortsEmpty: 'No shorts posted yet.',
     profileCoursesEmpty: 'No courses published yet.',
     comingSoon: 'Coming soon',
@@ -147,6 +156,15 @@ const I18N = {
     addCourse: 'Ajouter un cours',
     postShortComingSoon: 'La publication de shorts arrive bientôt !',
     addCourseComingSoon: 'La création de cours arrive bientôt !',
+    avatarModifyLabel: 'Modifier la photo de profil',
+    avatarResize: 'Recadrer',
+    avatarTakePhoto: 'Prendre une nouvelle photo',
+    avatarFromLibrary: 'Choisir dans la galerie',
+    avatarResizeTitle: 'Recadrer la photo',
+    avatarResizeHint: 'Glissez pour ajuster et zoomez.',
+    avatarNoPhotoYet: 'Ajoutez d’abord une photo pour la recadrer.',
+    avatarUpdated: 'Photo de profil mise à jour !',
+    avatarUploadFailed: 'Impossible de mettre à jour la photo de profil.',
     profileShortsEmpty: 'Aucun short publié pour le moment.',
     profileCoursesEmpty: 'Aucun cours publié pour le moment.',
     comingSoon: 'Bientôt disponible',
@@ -484,6 +502,19 @@ const profileShortsSection = document.getElementById('profile-shorts-section');
 const profileCoursesSection = document.getElementById('profile-courses-section');
 const profileShortsList = document.getElementById('profile-shorts-list');
 const profileCoursesList = document.getElementById('profile-courses-list');
+const profileAvatarEditBtn = document.getElementById('profile-avatar-edit-btn');
+const avatarMenu = document.getElementById('avatar-menu');
+const avatarCameraInput = document.getElementById('avatar-camera-input');
+const avatarLibraryInput = document.getElementById('avatar-library-input');
+const profileAvatarStatus = document.getElementById('profile-avatar-status');
+const avatarResizeModal = document.getElementById('avatar-resize-modal');
+const avatarCropStage = document.getElementById('avatar-crop-stage');
+const avatarCropImg = document.getElementById('avatar-crop-img');
+const avatarZoomSlider = document.getElementById('avatar-zoom-slider');
+const avatarCropMessage = document.getElementById('avatar-crop-message');
+const avatarCropCloseBtn = document.getElementById('avatar-crop-close');
+const avatarCropCancelBtn = document.getElementById('avatar-crop-cancel');
+const avatarCropSaveBtn = document.getElementById('avatar-crop-save');
 const signoutBtn = document.getElementById('signout-btn');
 const openAppBtn = document.getElementById('open-app-btn');
 const menuToggle = document.getElementById('menu-toggle');
@@ -661,6 +692,10 @@ function applyLanguage(lang, persist = false) {
   if (mobileSearchOpenBtn) {
     mobileSearchOpenBtn.setAttribute('aria-label', t('searchPlaceholder'));
     mobileSearchOpenBtn.title = t('searchPlaceholder');
+  }
+  if (profileAvatarEditBtn) {
+    profileAvatarEditBtn.setAttribute('aria-label', t('avatarModifyLabel'));
+    profileAvatarEditBtn.title = t('avatarModifyLabel');
   }
   renderUserProfile();
   updatePasswordToggleLabels();
@@ -1285,7 +1320,11 @@ function renderUserProfile() {
     (currentProfile && currentProfile.date_of_birth) ||
     meta.date_of_birth ||
     '';
-  const avatarUrl = meta.avatar_url || meta.picture || '';
+  const avatarUrl =
+    (currentProfile && currentProfile.avatar_url) ||
+    meta.avatar_url ||
+    meta.picture ||
+    '';
   const initials = computeInitials(fullName, username, email);
 
   document.querySelectorAll('[data-user-avatar]').forEach((wrap) => {
@@ -1323,7 +1362,7 @@ async function loadUserProfile(user) {
   try {
     const { data } = await sb
       .from('profiles')
-      .select('email, username, full_name, date_of_birth')
+      .select('email, username, full_name, date_of_birth, avatar_url')
       .eq('id', user.id)
       .maybeSingle();
     currentProfile = data || null;
@@ -1997,6 +2036,7 @@ if (profileEditForm) {
         username: username || null,
         full_name: fullName,
         date_of_birth: dob || null,
+        avatar_url: (currentProfile && currentProfile.avatar_url) || null,
       };
 
       const { error: dbErr } = await sb
@@ -2052,6 +2092,285 @@ document.querySelectorAll('[data-create-action]').forEach((btn) => {
     feedback.hidden = false;
   });
 });
+
+// ================= PROFILE PICTURE MENU & RESIZE / CROP MODAL =================
+let cropState = {
+  naturalWidth: 0,
+  naturalHeight: 0,
+  baseWidth: 232,
+  baseHeight: 232,
+  zoom: 1,
+  offsetX: 0,
+  offsetY: 0,
+  dragging: false,
+  startX: 0,
+  startY: 0,
+  startOffsetX: 0,
+  startOffsetY: 0,
+  objectUrl: null,
+};
+
+function closeAvatarMenu() {
+  if (avatarMenu) avatarMenu.hidden = true;
+  if (profileAvatarEditBtn) profileAvatarEditBtn.setAttribute('aria-expanded', 'false');
+}
+
+function showProfileAvatarStatus(text, isError = false) {
+  if (!profileAvatarStatus) return;
+  profileAvatarStatus.textContent = text;
+  profileAvatarStatus.className = isError
+    ? 'profile-avatar-status error'
+    : 'profile-avatar-status';
+  profileAvatarStatus.hidden = false;
+  setTimeout(() => {
+    if (profileAvatarStatus && profileAvatarStatus.textContent === text) {
+      profileAvatarStatus.hidden = true;
+    }
+  }, 3000);
+}
+
+function getCurrentAvatarUrlWeb() {
+  const meta = (currentUser && currentUser.user_metadata) || {};
+  return (currentProfile && currentProfile.avatar_url) || meta.avatar_url || meta.picture || '';
+}
+
+function clampCropOffsets() {
+  const stageSize = avatarCropStage ? avatarCropStage.clientWidth || 232 : 232;
+  const scaledW = cropState.baseWidth * cropState.zoom;
+  const scaledH = cropState.baseHeight * cropState.zoom;
+  const maxX = Math.max(0, (scaledW - stageSize) / 2);
+  const maxY = Math.max(0, (scaledH - stageSize) / 2);
+  cropState.offsetX = Math.max(-maxX, Math.min(maxX, cropState.offsetX));
+  cropState.offsetY = Math.max(-maxY, Math.min(maxY, cropState.offsetY));
+}
+
+function applyCropTransform() {
+  if (!avatarCropImg) return;
+  clampCropOffsets();
+  avatarCropImg.style.width = `${cropState.baseWidth}px`;
+  avatarCropImg.style.height = `${cropState.baseHeight}px`;
+  avatarCropImg.style.transform = `translate(calc(-50% + ${cropState.offsetX}px), calc(-50% + ${cropState.offsetY}px)) scale(${cropState.zoom})`;
+}
+
+function closeAvatarResizeModal() {
+  if (avatarResizeModal) avatarResizeModal.hidden = true;
+  if (avatarCropMessage) avatarCropMessage.hidden = true;
+  if (cropState.objectUrl) {
+    URL.revokeObjectURL(cropState.objectUrl);
+    cropState.objectUrl = null;
+  }
+}
+
+function openAvatarResizeModal(imageSrc, isObjectUrl = false) {
+  if (!avatarResizeModal || !avatarCropImg) return;
+  if (cropState.objectUrl) {
+    URL.revokeObjectURL(cropState.objectUrl);
+    cropState.objectUrl = null;
+  }
+  if (isObjectUrl) cropState.objectUrl = imageSrc;
+  if (avatarCropMessage) avatarCropMessage.hidden = true;
+
+  avatarCropImg.crossOrigin = isObjectUrl ? null : 'anonymous';
+  avatarCropImg.onload = () => {
+    const stageSize = avatarCropStage ? avatarCropStage.clientWidth || 232 : 232;
+    const nw = avatarCropImg.naturalWidth || stageSize;
+    const nh = avatarCropImg.naturalHeight || stageSize;
+    const coverScale = Math.max(stageSize / nw, stageSize / nh);
+    cropState.naturalWidth = nw;
+    cropState.naturalHeight = nh;
+    cropState.baseWidth = nw * coverScale;
+    cropState.baseHeight = nh * coverScale;
+    cropState.zoom = 1;
+    cropState.offsetX = 0;
+    cropState.offsetY = 0;
+    if (avatarZoomSlider) avatarZoomSlider.value = '1';
+    applyCropTransform();
+  };
+  avatarCropImg.onerror = () => {
+    closeAvatarResizeModal();
+    showProfileAvatarStatus(t('avatarUploadFailed'), true);
+  };
+  avatarCropImg.src = imageSrc;
+  avatarResizeModal.hidden = false;
+}
+
+if (profileAvatarEditBtn && avatarMenu) {
+  profileAvatarEditBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const willOpen = avatarMenu.hidden;
+    avatarMenu.hidden = !willOpen;
+    profileAvatarEditBtn.setAttribute('aria-expanded', String(willOpen));
+  });
+}
+
+document.addEventListener('click', (e) => {
+  if (avatarMenu && !avatarMenu.hidden && !e.target.closest('.profile-avatar-wrap')) {
+    closeAvatarMenu();
+  }
+});
+
+document.querySelectorAll('[data-avatar-action]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const action = btn.dataset.avatarAction;
+    closeAvatarMenu();
+    if (action === 'resize') {
+      const existingUrl = getCurrentAvatarUrlWeb();
+      if (!existingUrl) {
+        showProfileAvatarStatus(t('avatarNoPhotoYet'), true);
+        return;
+      }
+      openAvatarResizeModal(existingUrl, false);
+    } else if (action === 'camera') {
+      if (avatarCameraInput) {
+        avatarCameraInput.value = '';
+        avatarCameraInput.click();
+      }
+    } else if (action === 'library') {
+      if (avatarLibraryInput) {
+        avatarLibraryInput.value = '';
+        avatarLibraryInput.click();
+      }
+    }
+  });
+});
+
+function handleAvatarFileSelected(input) {
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+  const objUrl = URL.createObjectURL(file);
+  openAvatarResizeModal(objUrl, true);
+}
+
+if (avatarCameraInput) {
+  avatarCameraInput.addEventListener('change', () => handleAvatarFileSelected(avatarCameraInput));
+}
+
+if (avatarLibraryInput) {
+  avatarLibraryInput.addEventListener('change', () => handleAvatarFileSelected(avatarLibraryInput));
+}
+
+if (avatarZoomSlider) {
+  avatarZoomSlider.addEventListener('input', () => {
+    cropState.zoom = parseFloat(avatarZoomSlider.value) || 1;
+    applyCropTransform();
+  });
+}
+
+if (avatarCropStage) {
+  avatarCropStage.addEventListener('pointerdown', (e) => {
+    cropState.dragging = true;
+    cropState.startX = e.clientX;
+    cropState.startY = e.clientY;
+    cropState.startOffsetX = cropState.offsetX;
+    cropState.startOffsetY = cropState.offsetY;
+    if (avatarCropStage.setPointerCapture) {
+      avatarCropStage.setPointerCapture(e.pointerId);
+    }
+  });
+
+  avatarCropStage.addEventListener('pointermove', (e) => {
+    if (!cropState.dragging) return;
+    cropState.offsetX = cropState.startOffsetX + (e.clientX - cropState.startX);
+    cropState.offsetY = cropState.startOffsetY + (e.clientY - cropState.startY);
+    applyCropTransform();
+  });
+
+  const endDrag = () => {
+    cropState.dragging = false;
+  };
+  avatarCropStage.addEventListener('pointerup', endDrag);
+  avatarCropStage.addEventListener('pointercancel', endDrag);
+}
+
+if (avatarCropCloseBtn) avatarCropCloseBtn.addEventListener('click', closeAvatarResizeModal);
+if (avatarCropCancelBtn) avatarCropCancelBtn.addEventListener('click', closeAvatarResizeModal);
+if (avatarResizeModal) {
+  avatarResizeModal.addEventListener('click', (e) => {
+    if (e.target === avatarResizeModal) closeAvatarResizeModal();
+  });
+}
+
+if (avatarCropSaveBtn) {
+  avatarCropSaveBtn.addEventListener('click', async () => {
+    if (!sb || !currentUser || !avatarCropImg) return;
+    avatarCropSaveBtn.disabled = true;
+    if (avatarCropMessage) avatarCropMessage.hidden = true;
+
+    try {
+      const outputSize = 512;
+      const stageSize = avatarCropStage ? avatarCropStage.clientWidth || 232 : 232;
+      const canvas = document.createElement('canvas');
+      canvas.width = outputSize;
+      canvas.height = outputSize;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Canvas unavailable');
+
+      const scaledW = cropState.baseWidth * cropState.zoom;
+      const scaledH = cropState.baseHeight * cropState.zoom;
+      const drawX = (stageSize - scaledW) / 2 + cropState.offsetX;
+      const drawY = (stageSize - scaledH) / 2 + cropState.offsetY;
+      const ratio = outputSize / stageSize;
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, outputSize, outputSize);
+      ctx.drawImage(
+        avatarCropImg,
+        drawX * ratio,
+        drawY * ratio,
+        scaledW * ratio,
+        scaledH * ratio
+      );
+
+      const blob = await new Promise((resolve) =>
+        canvas.toBlob(resolve, 'image/jpeg', 0.9)
+      );
+      if (!blob) throw new Error(t('avatarUploadFailed'));
+
+      const filePath = `${currentUser.id}/avatar.jpg`;
+      const { error: uploadErr } = await sb.storage
+        .from('avatars')
+        .upload(filePath, blob, { upsert: true, contentType: 'image/jpeg' });
+      if (uploadErr) throw uploadErr;
+
+      const { data: urlData } = sb.storage.from('avatars').getPublicUrl(filePath);
+      const freshUrl = `${urlData.publicUrl}?t=${Date.now()}`;
+
+      const meta = (currentUser && currentUser.user_metadata) || {};
+      const nextProfile = {
+        id: currentUser.id,
+        email: currentUser.email || null,
+        username: (currentProfile && currentProfile.username) || meta.username || null,
+        full_name: (currentProfile && currentProfile.full_name) || meta.full_name || meta.name || null,
+        date_of_birth: (currentProfile && currentProfile.date_of_birth) || meta.date_of_birth || null,
+        avatar_url: freshUrl,
+      };
+
+      const { error: dbErr } = await sb
+        .from('profiles')
+        .upsert(nextProfile, { onConflict: 'id' });
+      if (dbErr) throw dbErr;
+
+      const { data: authData } = await sb.auth.updateUser({
+        data: { avatar_url: freshUrl },
+      });
+      if (authData && authData.user) {
+        currentUser = authData.user;
+      }
+
+      currentProfile = nextProfile;
+      renderUserProfile();
+      closeAvatarResizeModal();
+      showProfileAvatarStatus(t('avatarUpdated'), false);
+    } catch (err) {
+      if (avatarCropMessage) {
+        avatarCropMessage.textContent = (err && err.message) || t('avatarUploadFailed');
+        avatarCropMessage.hidden = false;
+      }
+    } finally {
+      avatarCropSaveBtn.disabled = false;
+    }
+  });
+}
 
 if (profileShortsList) {
   profileShortsList.addEventListener('click', (e) => {
@@ -2487,6 +2806,11 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     closeMobileMenu();
     closeAppSidebar();
+    closeAvatarMenu();
+    if (avatarResizeModal && !avatarResizeModal.hidden) {
+      closeAvatarResizeModal();
+      return;
+    }
     closeMobileSearch(true);
     closeLangMenus();
     if (!authModal.hidden) {

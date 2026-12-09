@@ -25,6 +25,7 @@ const I18N = {
     openApp: 'Open app',
     navProfile: 'Profile',
     navMessages: 'Messages',
+    navNotifications: 'Notifications',
     navCourses: 'Courses',
     comingSoon: 'Coming soon',
     backToFeed: 'Back to Shorts',
@@ -33,8 +34,13 @@ const I18N = {
     profileDefaultName: 'Didaskoo Member',
     messagesPlaceholder:
       'Connect with fellow learners and share takeaways directly inside Didaskoo soon.',
+    notificationsPlaceholder:
+      'You’re all caught up. Updates on new shorts, courses, and replies will appear here.',
     coursesPlaceholder:
       'Structured bite-sized courses on habits, focus, learning, and communication are on the way.',
+    searchPlaceholder: 'Search shorts...',
+    searchNoResults: 'No shorts match your search.',
+    clearSearch: 'Clear search',
     showPassword: 'Show password',
     hidePassword: 'Hide password',
     pullToRefresh: 'Pull to refresh',
@@ -116,6 +122,7 @@ const I18N = {
     openApp: 'Ouvrir l’app',
     navProfile: 'Profil',
     navMessages: 'Messages',
+    navNotifications: 'Notifications',
     navCourses: 'Cours',
     comingSoon: 'Bientôt disponible',
     backToFeed: 'Retour aux Shorts',
@@ -124,8 +131,13 @@ const I18N = {
     profileDefaultName: 'Membre Didaskoo',
     messagesPlaceholder:
       'Échangez bientôt avec d’autres apprenants et partagez vos idées directement dans Didaskoo.',
+    notificationsPlaceholder:
+      'Vous êtes à jour. Les alertes de nouveaux shorts, cours et réponses apparaîtront ici.',
     coursesPlaceholder:
       'Des mini-cours structurés sur les habitudes, la concentration, l’apprentissage et la communication arrivent bientôt.',
+    searchPlaceholder: 'Rechercher des shorts...',
+    searchNoResults: 'Aucun short ne correspond à votre recherche.',
+    clearSearch: 'Effacer la recherche',
     showPassword: 'Afficher le mot de passe',
     hidePassword: 'Masquer le mot de passe',
     pullToRefresh: 'Tirer pour actualiser',
@@ -413,6 +425,11 @@ const landingView = document.getElementById('landing-view');
 const feedView = document.getElementById('feed-view');
 const signupView = document.getElementById('signup-view');
 const feedEl = document.getElementById('feed');
+const feedTopbar = document.getElementById('feed-topbar');
+const feedSearchInput = document.getElementById('feed-search-input');
+const feedSearchClear = document.getElementById('feed-search-clear');
+const feedSearchClose = document.getElementById('feed-search-close');
+const mobileSearchOpenBtn = document.getElementById('mobile-search-open');
 const feedRefreshIndicator = document.getElementById('feed-refresh-indicator');
 const feedRefreshLabel = document.getElementById('feed-refresh-label');
 const feedMenuToggle = document.getElementById('feed-menu-toggle');
@@ -421,6 +438,7 @@ const sidebarBackdrop = document.getElementById('sidebar-backdrop');
 const sidebarCloseBtn = document.getElementById('sidebar-close');
 const profilePanel = document.getElementById('profile-panel');
 const messagesPanel = document.getElementById('messages-panel');
+const notificationsPanel = document.getElementById('notifications-panel');
 const coursesPanel = document.getElementById('courses-panel');
 const profileNameEl = document.getElementById('profile-name');
 const profileUsernameEl = document.getElementById('profile-username');
@@ -487,6 +505,7 @@ let isPasswordRecoveryMode = false;
 let lastRenderedFeedHtml = '';
 let activeFeedTab = 'feed';
 let currentProfile = null;
+let searchQuery = '';
 
 if (signupDobInput) {
   signupDobInput.max = new Date().toISOString().split('T')[0];
@@ -575,11 +594,25 @@ function applyLanguage(lang, persist = false) {
   document.querySelectorAll('[data-feed-tab]').forEach((btn) => {
     const tab = btn.dataset.feedTab;
     const key =
-      tab === 'profile' ? 'navProfile' : tab === 'messages' ? 'navMessages' : 'navCourses';
+      tab === 'profile'
+        ? 'navProfile'
+        : tab === 'messages'
+          ? 'navMessages'
+          : tab === 'notifications'
+            ? 'navNotifications'
+            : 'navCourses';
     const label = t(key);
     btn.setAttribute('aria-label', label);
     btn.title = label;
   });
+  if (feedSearchInput) {
+    feedSearchInput.placeholder = t('searchPlaceholder');
+    feedSearchInput.setAttribute('aria-label', t('searchPlaceholder'));
+  }
+  if (mobileSearchOpenBtn) {
+    mobileSearchOpenBtn.setAttribute('aria-label', t('searchPlaceholder'));
+    mobileSearchOpenBtn.title = t('searchPlaceholder');
+  }
   renderUserProfile();
   updatePasswordToggleLabels();
   renderUsernameStatus();
@@ -700,21 +733,53 @@ function getLocalizedShort(item) {
   return item;
 }
 
-function renderFeed() {
-  const html = shorts
-    .map((rawItem, idx) => {
-      const item = getLocalizedShort(rawItem);
-      const isLiked = likedIds.has(item.id);
-      const wasInit = initialLikedIds.has(item.id);
-      const count = Math.max(0, item.likes + (isLiked ? 1 : 0) - (wasInit ? 1 : 0));
-      const isSaved = savedIds.has(item.id);
+function matchesSearchQuery(item, q) {
+  if (!q) return true;
+  const hay = [
+    item.topic,
+    item.kicker,
+    item.title,
+    item.lead,
+    item.action,
+    ...(Array.isArray(item.points) ? item.points : []),
+  ]
+    .join(' ')
+    .toLowerCase();
+  return hay.includes(q);
+}
 
-      return `
+function renderFeed() {
+  const q = searchQuery.trim().toLowerCase();
+  const visibleItems = shorts
+    .map((rawItem) => getLocalizedShort(rawItem))
+    .filter((item) => matchesSearchQuery(item, q));
+
+  const html =
+    visibleItems.length === 0
+      ? `
+        <div class="feed-empty">
+          <div class="panel-card placeholder-card">
+            <h2 class="panel-title">${t('searchNoResults')}</h2>
+            <p class="panel-text">“${searchQuery.trim().replace(/[<>&"]/g, '')}”</p>
+            <button type="button" class="btn btn-primary panel-cta" data-clear-search>
+              ${t('clearSearch')}
+            </button>
+          </div>
+        </div>
+      `
+      : visibleItems
+          .map((item, idx) => {
+            const isLiked = likedIds.has(item.id);
+            const wasInit = initialLikedIds.has(item.id);
+            const count = Math.max(0, item.likes + (isLiked ? 1 : 0) - (wasInit ? 1 : 0));
+            const isSaved = savedIds.has(item.id);
+
+            return `
         <section class="reel-slide" data-index="${idx}">
           <article class="reel-card" style="background: ${item.bg};" data-id="${item.id}">
             <div class="reel-top">
               <span class="topic-badge">${item.topic}</span>
-              <span class="slide-index">${idx + 1} / ${shorts.length}</span>
+              <span class="slide-index">${idx + 1} / ${visibleItems.length}</span>
             </div>
 
             <div class="reel-body">
@@ -745,13 +810,13 @@ function renderFeed() {
                   <span class="label">${isSaved ? t('saved') : t('save')}</span>
                 </button>
               </div>
-              <span class="scroll-hint">${idx < shorts.length - 1 ? t('scrollHint') : t('topHint')}</span>
+              <span class="scroll-hint">${idx < visibleItems.length - 1 ? t('scrollHint') : t('topHint')}</span>
             </div>
           </article>
         </section>
       `;
-    })
-    .join('');
+          })
+          .join('');
 
   if (html === lastRenderedFeedHtml && feedEl.children.length > 0) {
     return;
@@ -1157,9 +1222,11 @@ function setActiveFeedTab(tab) {
   if (feedEl) feedEl.hidden = tab !== 'feed';
   if (profilePanel) profilePanel.hidden = tab !== 'profile';
   if (messagesPanel) messagesPanel.hidden = tab !== 'messages';
+  if (notificationsPanel) notificationsPanel.hidden = tab !== 'notifications';
   if (coursesPanel) coursesPanel.hidden = tab !== 'courses';
   if (tab !== 'feed') {
     hideFeedRefreshIndicator();
+    closeMobileSearch(false);
   }
   if (tab === 'profile') {
     renderUserProfile();
@@ -1171,6 +1238,32 @@ function setActiveFeedTab(tab) {
     else btn.removeAttribute('aria-current');
   });
   closeAppSidebar();
+}
+
+function clearFeedSearch() {
+  searchQuery = '';
+  if (feedSearchInput) feedSearchInput.value = '';
+  if (feedSearchClear) feedSearchClear.hidden = true;
+  renderFeed();
+  if (feedEl) feedEl.scrollTop = 0;
+}
+
+function openMobileSearch() {
+  closeAppSidebar();
+  if (feedTopbar) feedTopbar.classList.add('search-open');
+  if (feedSearchInput) {
+    feedSearchInput.focus();
+  }
+}
+
+function closeMobileSearch(shouldClear = true) {
+  if (feedTopbar) feedTopbar.classList.remove('search-open');
+  if (feedSearchInput && document.activeElement === feedSearchInput) {
+    feedSearchInput.blur();
+  }
+  if (shouldClear && searchQuery) {
+    clearFeedSearch();
+  }
 }
 
 function updateUserUI(user) {
@@ -1722,6 +1815,33 @@ document.querySelectorAll('[data-feed-tab]').forEach((btn) => {
   });
 });
 
+if (mobileSearchOpenBtn) {
+  mobileSearchOpenBtn.addEventListener('click', openMobileSearch);
+}
+
+if (feedSearchClose) {
+  feedSearchClose.addEventListener('click', () => closeMobileSearch(true));
+}
+
+if (feedSearchClear) {
+  feedSearchClear.addEventListener('click', () => {
+    clearFeedSearch();
+    if (feedSearchInput) feedSearchInput.focus();
+  });
+}
+
+if (feedSearchInput) {
+  feedSearchInput.addEventListener('input', () => {
+    searchQuery = feedSearchInput.value;
+    if (feedSearchClear) feedSearchClear.hidden = searchQuery.length === 0;
+    if (!feedView.hidden && activeFeedTab !== 'feed' && searchQuery.trim().length > 0) {
+      setActiveFeedTab('feed');
+    }
+    renderFeed();
+    if (feedEl) feedEl.scrollTop = 0;
+  });
+}
+
 function redirectToApp() {
   const ua = navigator.userAgent || '';
   const isIOS = /iPhone|iPad|iPod/i.test(ua);
@@ -1965,6 +2085,7 @@ feedEl.addEventListener(
 document.querySelectorAll('[data-logo-action="feed"]').forEach((btn) => {
   btn.addEventListener('click', () => {
     closeAppSidebar();
+    closeMobileSearch(true);
     if (!feedView.hidden) {
       if (activeFeedTab !== 'feed') {
         setActiveFeedTab('feed');
@@ -2003,6 +2124,10 @@ window.addEventListener('popstate', (e) => {
 
 // Like & Save toggles (synced to Supabase when signed in)
 feedEl.addEventListener('click', (e) => {
+  if (e.target.closest('[data-clear-search]')) {
+    clearFeedSearch();
+    return;
+  }
   const likeBtn = e.target.closest('.like-btn');
   if (likeBtn) {
     const id = likeBtn.dataset.id;
@@ -2073,6 +2198,7 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     closeMobileMenu();
     closeAppSidebar();
+    closeMobileSearch(true);
     closeLangMenus();
     if (!authModal.hidden) {
       closeAuthModal();

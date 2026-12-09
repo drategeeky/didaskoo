@@ -863,9 +863,13 @@ function getShortHashtag(item) {
 }
 
 function updateFeedHashtagFilterUI() {
-  if (!feedHashtagFilterEl) return;
   const visible = activeFeedTab === 'feed' && Boolean(activeHashtagFilter);
-  feedHashtagFilterEl.hidden = !visible;
+  if (feedHashtagFilterEl) {
+    feedHashtagFilterEl.hidden = !visible;
+  }
+  if (feedEl) {
+    feedEl.classList.toggle('has-hashtag-filter', visible);
+  }
   if (visible && feedHashtagFilterLabelEl) {
     feedHashtagFilterLabelEl.textContent = activeHashtagFilter;
   }

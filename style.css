@@ -1469,19 +1469,17 @@ body.landing-page {
 
 .feed-hashtag-filter {
   position: fixed;
-  top: calc(var(--header-h) + 12px);
-  left: calc(var(--sidebar-w) + (100% - var(--sidebar-w)) / 2);
-  transform: translateX(-50%);
+  top: var(--header-h);
+  left: var(--sidebar-w);
+  right: 0;
+  height: 40px;
   z-index: 18;
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  padding: 6px 8px 6px 14px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(111, 81, 237, 0.28);
-  box-shadow: 0 10px 26px rgba(23, 21, 42, 0.14);
+  padding: 4px 16px 0;
+  background: var(--bg);
 }
 
 .feed-hashtag-filter[hidden] {
@@ -1490,19 +1488,19 @@ body.landing-page {
 
 .feed-hashtag-filter-label {
   font-family: var(--font-heading);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 800;
   color: var(--violet);
 }
 
 .feed-hashtag-filter-clear {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   border: none;
   background: rgba(111, 81, 237, 0.12);
   color: var(--violet);
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1;
   display: inline-flex;
   align-items: center;
@@ -1777,6 +1775,10 @@ body.landing-page {
 
 .feed[hidden] {
   display: none;
+}
+
+.feed.has-hashtag-filter {
+  top: calc(var(--header-h) + 40px);
 }
 
 /* Profile, Messages, and Courses Panels */
@@ -2766,7 +2768,7 @@ body.landing-page {
   }
 
   .feed-hashtag-filter {
-    left: 50%;
+    left: 0;
   }
 
   .open-app-btn {

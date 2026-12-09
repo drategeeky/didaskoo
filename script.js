@@ -628,6 +628,8 @@ let usernameCheckTimer = null;
 let usernameCheckToken = 0;
 let likedIds = new Set();
 let initialLikedIds = new Set();
+let repostedIds = new Set();
+let initialRepostedIds = new Set();
 let savedIds = new Set();
 let isRefreshingFeed = false;
 let lastFeedRefreshAt = 0;
@@ -998,7 +1000,14 @@ function renderFeed() {
     .map((item, idx) => {
       const isLiked = likedIds.has(item.id);
       const wasInit = initialLikedIds.has(item.id);
-      const count = Math.max(0, item.likes + (isLiked ? 1 : 0) - (wasInit ? 1 : 0));
+      const count = Math.max(0, (item.likes || 0) + (isLiked ? 1 : 0) - (wasInit ? 1 : 0));
+      const isReposted = repostedIds.has(item.id);
+      const wasInitRepost = initialRepostedIds.has(item.id);
+      const repostCount = Math.max(
+        0,
+        (item.reposts || 0) + (isReposted ? 1 : 0) - (wasInitRepost ? 1 : 0)
+      );
+      const shareCount = Math.max(0, item.shares || 0);
       const isSaved = savedIds.has(item.id);
 
       const authorName =
@@ -1016,28 +1025,24 @@ function renderFeed() {
       const authorAvatarHtml = item.author_avatar_url
         ? `<img src="${escapeHtml(item.author_avatar_url)}" alt="" />`
         : escapeHtml(authorInitials);
-      const authorRowHtml = item.author_id
+      const authorChipHtml = item.author_id
         ? `
-          <div class="reel-author-row">
-            <button
-              type="button"
-              class="reel-author-btn"
-              data-open-short-author="${escapeHtml(item.author_id)}"
-              data-short-id="${escapeHtml(item.id)}"
-            >
-              <span class="reel-author-avatar">${authorAvatarHtml}</span>
-              <span class="reel-author-name">${escapeHtml(authorName)}</span>
-              ${authorHandle ? `<span class="reel-author-handle">${escapeHtml(authorHandle)}</span>` : ''}
-            </button>
-          </div>
+          <button
+            type="button"
+            class="reel-author-btn"
+            data-open-short-author="${escapeHtml(item.author_id)}"
+            data-short-id="${escapeHtml(item.id)}"
+          >
+            <span class="reel-author-avatar">${authorAvatarHtml}</span>
+            <span class="reel-author-name">${escapeHtml(authorName)}</span>
+            ${authorHandle ? `<span class="reel-author-handle">${escapeHtml(authorHandle)}</span>` : ''}
+          </button>
         `
         : `
-          <div class="reel-author-row">
-            <div class="reel-author-chip">
-              <span class="reel-author-avatar">${authorAvatarHtml}</span>
-              <span class="reel-author-name">${escapeHtml(authorName)}</span>
-              ${authorHandle ? `<span class="reel-author-handle">${escapeHtml(authorHandle)}</span>` : ''}
-            </div>
+          <div class="reel-author-chip">
+            <span class="reel-author-avatar">${authorAvatarHtml}</span>
+            <span class="reel-author-name">${escapeHtml(authorName)}</span>
+            ${authorHandle ? `<span class="reel-author-handle">${escapeHtml(authorHandle)}</span>` : ''}
           </div>
         `;
       const viewCourseHtml = item.course_id
@@ -1059,15 +1064,17 @@ function renderFeed() {
       return `
         <section class="reel-slide" data-index="${idx}">
           <article class="reel-card" style="background: ${item.bg};" data-id="${item.id}">
-            <div>
-              <div class="reel-top">
-                <span class="topic-badge">${item.topic}</span>
-                <span class="slide-index">${idx + 1} / ${visibleItems.length}</span>
-              </div>
-              ${authorRowHtml}
+            <div class="reel-top">
+              <span class="topic-badge">${item.topic}</span>
+              <span class="slide-index">${idx + 1} / ${visibleItems.length}</span>
             </div>
 
             <div class="reel-body">
+              <span class="reel-play-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <polygon points="6,4 20,12 6,20" />
+                </svg>
+              </span>
               <span class="reel-kicker">${item.kicker}</span>
               <h2 class="reel-title">${item.title}</h2>
               <p class="reel-lead">${item.lead}</p>
@@ -1084,20 +1091,68 @@ function renderFeed() {
               </div>
             </div>
 
-            <div>
-              ${viewCourseHtml}
-              <div class="reel-footer">
-                <div class="reel-actions">
-                  <button type="button" class="action-btn like-btn ${isLiked ? 'liked' : ''}" data-id="${item.id}">
-                    <span class="icon">${isLiked ? '♥' : '♡'}</span>
-                    <span class="count">${formatLikes(count)}</span>
-                  </button>
-                  <button type="button" class="action-btn save-btn ${isSaved ? 'saved' : ''}" data-id="${item.id}">
-                    <span class="icon">${isSaved ? '★' : '☆'}</span>
-                    <span class="label">${isSaved ? t('saved') : t('save')}</span>
-                  </button>
-                </div>
-                <span class="scroll-hint">${idx < visibleItems.length - 1 ? t('scrollHint') : t('topHint')}</span>
+            <div class="reel-bottom">
+              <div class="reel-bottom-left">
+                ${authorChipHtml}
+                ${viewCourseHtml}
+              </div>
+            </div>
+
+            <div class="reel-side-rail">
+              <div class="rail-item">
+                <button
+                  type="button"
+                  class="rail-btn like-btn ${isLiked ? 'liked' : ''}"
+                  data-id="${item.id}"
+                  aria-label="Like"
+                >
+                  <span class="icon">${isLiked ? '♥' : '♡'}</span>
+                </button>
+                <span class="rail-count like-count" data-like-count="${item.id}">${formatLikes(count)}</span>
+              </div>
+
+              <div class="rail-item">
+                <button
+                  type="button"
+                  class="rail-btn repost-btn ${isReposted ? 'reposted' : ''}"
+                  data-id="${item.id}"
+                  aria-label="Repost"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M17 2l4 4-4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    <path d="M3 11v-1a4 4 0 0 1 4-4h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    <path d="M7 22l-4-4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    <path d="M21 13v1a4 4 0 0 1-4 4H3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+                <span class="rail-count repost-count" data-repost-count="${item.id}">${formatLikes(repostCount)}</span>
+              </div>
+
+              <div class="rail-item">
+                <button
+                  type="button"
+                  class="rail-btn share-btn"
+                  data-id="${item.id}"
+                  aria-label="Share"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    <polyline points="16 6 12 2 8 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    <line x1="12" y1="2" x2="12" y2="15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                  </svg>
+                </button>
+                <span class="rail-count share-count" data-share-count="${item.id}">${formatLikes(shareCount)}</span>
+              </div>
+
+              <div class="rail-item">
+                <button
+                  type="button"
+                  class="rail-btn save-btn ${isSaved ? 'saved' : ''}"
+                  data-id="${item.id}"
+                  aria-label="${isSaved ? t('saved') : t('save')}"
+                >
+                  <span class="icon">${isSaved ? '★' : '☆'}</span>
+                </button>
               </div>
             </div>
           </article>
@@ -1125,7 +1180,7 @@ async function loadShortsFromSupabase(shouldRender = true) {
   try {
     let rows = null;
     if (currentUser) {
-      const rpcRes = await sb.rpc('list_reels');
+      const rpcRes = await sb.rpc('list_reels_feed');
       if (!rpcRes.error && Array.isArray(rpcRes.data) && rpcRes.data.length > 0) {
         rows = rpcRes.data;
       }
@@ -1133,7 +1188,7 @@ async function loadShortsFromSupabase(shouldRender = true) {
     if (!rows) {
       const { data, error } = await sb
         .from('reels')
-        .select('id, topic, kicker, title, lead, points, action, likes_count, gradient, author_id, course_id')
+        .select('id, topic, kicker, title, lead, points, action, likes_count, reposts_count, shares_count, gradient, author_id, course_id')
         .order('sort_order', { ascending: true });
       if (!error && Array.isArray(data) && data.length > 0) {
         rows = data;
@@ -1155,6 +1210,8 @@ async function loadShortsFromSupabase(shouldRender = true) {
           points: Array.isArray(row.points) ? row.points : [],
           action: row.action,
           likes: typeof row.likes_count === 'number' ? row.likes_count : 0,
+          reposts: typeof row.reposts_count === 'number' ? row.reposts_count : 0,
+          shares: typeof row.shares_count === 'number' ? row.shares_count : 0,
           bg: grad,
           author_id: row.author_id || null,
           author_username: row.author_username || null,
@@ -1176,19 +1233,24 @@ async function loadUserInteractions(userId, shouldRender = true) {
   if (!sb || !userId) {
     likedIds = new Set();
     initialLikedIds = new Set();
+    repostedIds = new Set();
+    initialRepostedIds = new Set();
     savedIds = new Set();
     if (shouldRender) renderFeed();
     return;
   }
 
   try {
-    const [likesRes, savesRes] = await Promise.all([
+    const [likesRes, repostsRes, savesRes] = await Promise.all([
       sb.from('reel_likes').select('reel_id').eq('user_id', userId),
+      sb.from('reel_reposts').select('reel_id').eq('user_id', userId),
       sb.from('reel_saves').select('reel_id').eq('user_id', userId),
     ]);
 
     likedIds = new Set((likesRes.data || []).map((r) => r.reel_id));
     initialLikedIds = new Set(likedIds);
+    repostedIds = new Set((repostsRes.data || []).map((r) => r.reel_id));
+    initialRepostedIds = new Set(repostedIds);
     savedIds = new Set((savesRes.data || []).map((r) => r.reel_id));
     updateProfileStatsUI();
     if (shouldRender) renderFeed();
@@ -3961,8 +4023,10 @@ feedEl.addEventListener('click', (e) => {
     const count = Math.max(0, (item ? item.likes : 0) + (shouldLike ? 1 : 0) - (wasInit ? 1 : 0));
 
     likeBtn.classList.toggle('liked', shouldLike);
-    likeBtn.querySelector('.icon').textContent = shouldLike ? '♥' : '♡';
-    likeBtn.querySelector('.count').textContent = formatLikes(count);
+    const iconEl = likeBtn.querySelector('.icon');
+    if (iconEl) iconEl.textContent = shouldLike ? '♥' : '♡';
+    const countEl = feedEl.querySelector(`[data-like-count="${CSS.escape(id)}"]`);
+    if (countEl) countEl.textContent = formatLikes(count);
     updateProfileStatsUI();
 
     if (sb && currentUser) {
@@ -3975,6 +4039,56 @@ feedEl.addEventListener('click', (e) => {
     return;
   }
 
+  const repostBtn = e.target.closest('.repost-btn');
+  if (repostBtn) {
+    const id = repostBtn.dataset.id;
+    const shouldRepost = !repostedIds.has(id);
+    if (shouldRepost) repostedIds.add(id);
+    else repostedIds.delete(id);
+
+    const item = shorts.find((r) => r.id === id);
+    const wasInit = initialRepostedIds.has(id);
+    const count = Math.max(
+      0,
+      (item ? item.reposts || 0 : 0) + (shouldRepost ? 1 : 0) - (wasInit ? 1 : 0)
+    );
+
+    repostBtn.classList.toggle('reposted', shouldRepost);
+    const countEl = feedEl.querySelector(`[data-repost-count="${CSS.escape(id)}"]`);
+    if (countEl) countEl.textContent = formatLikes(count);
+
+    if (sb && currentUser) {
+      if (shouldRepost) {
+        sb.from('reel_reposts').upsert({ user_id: currentUser.id, reel_id: id });
+      } else {
+        sb.from('reel_reposts').delete().eq('user_id', currentUser.id).eq('reel_id', id);
+      }
+    }
+    return;
+  }
+
+  const shareBtn = e.target.closest('.share-btn');
+  if (shareBtn) {
+    const id = shareBtn.dataset.id;
+    const item = shorts.find((r) => r.id === id);
+    if (item) {
+      item.shares = (item.shares || 0) + 1;
+      const countEl = feedEl.querySelector(`[data-share-count="${CSS.escape(id)}"]`);
+      if (countEl) countEl.textContent = formatLikes(item.shares);
+    }
+    if (sb && currentUser) {
+      sb.rpc('increment_reel_share', { target_reel_id: id });
+    }
+    const shareUrl = `${window.location.origin}/feed/`;
+    const shareTitle = (item && item.title) || 'Didaskoo';
+    if (navigator.share) {
+      navigator.share({ title: shareTitle, url: shareUrl }).catch(() => {});
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(shareUrl).catch(() => {});
+    }
+    return;
+  }
+
   const saveBtn = e.target.closest('.save-btn');
   if (saveBtn) {
     const id = saveBtn.dataset.id;
@@ -3983,8 +4097,9 @@ feedEl.addEventListener('click', (e) => {
     else savedIds.delete(id);
 
     saveBtn.classList.toggle('saved', shouldSave);
-    saveBtn.querySelector('.icon').textContent = shouldSave ? '★' : '☆';
-    saveBtn.querySelector('.label').textContent = shouldSave ? t('saved') : t('save');
+    const iconEl = saveBtn.querySelector('.icon');
+    if (iconEl) iconEl.textContent = shouldSave ? '★' : '☆';
+    saveBtn.setAttribute('aria-label', shouldSave ? t('saved') : t('save'));
     updateProfileStatsUI();
 
     if (sb && currentUser) {

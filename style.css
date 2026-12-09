@@ -1854,7 +1854,10 @@ body.landing-page {
 .profile-avatar-edit-btn[hidden],
 .profile-edit-btn[hidden],
 .create-square-wrap[hidden],
-#courses-empty-card[hidden] {
+#courses-empty-card[hidden],
+#courses-page-wrap[hidden],
+#saved-empty-card[hidden],
+#saved-page-wrap[hidden] {
   display: none;
 }
 
@@ -1865,6 +1868,7 @@ body.landing-page {
   max-width: 560px;
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 16px;
   padding-bottom: 24px;
 }
@@ -1874,6 +1878,7 @@ body.landing-page {
 }
 
 .courses-list {
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 12px;

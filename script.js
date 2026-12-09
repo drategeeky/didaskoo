@@ -539,8 +539,13 @@ const feedHashtagFilterEl = document.getElementById('feed-hashtag-filter');
 const messagesPanel = document.getElementById('messages-panel');
 const notificationsPanel = document.getElementById('notifications-panel');
 const coursesPanel = document.getElementById('courses-panel');
+const coursesPageWrapEl = document.getElementById('courses-page-wrap');
 const subscribedCoursesListEl = document.getElementById('subscribed-courses-list');
 const coursesEmptyCardEl = document.getElementById('courses-empty-card');
+const savedPanel = document.getElementById('saved-panel');
+const savedPageWrapEl = document.getElementById('saved-page-wrap');
+const savedShortsListEl = document.getElementById('saved-shorts-list');
+const savedEmptyCardEl = document.getElementById('saved-empty-card');
 const courseDetailPanel = document.getElementById('course-detail-panel');
 const courseDetailBackBtn = document.getElementById('course-detail-back');
 const courseDetailBodyEl = document.getElementById('course-detail-body');
@@ -565,11 +570,8 @@ const profileEditCancelBtn = document.getElementById('profile-edit-cancel');
 const profileEditSaveBtn = document.getElementById('profile-edit-save');
 const profileShortsSection = document.getElementById('profile-shorts-section');
 const profileCoursesSection = document.getElementById('profile-courses-section');
-const profileSavedSection = document.getElementById('profile-saved-section');
-const profileSavedTabBtn = document.getElementById('profile-saved-tab');
 const profileShortsList = document.getElementById('profile-shorts-list');
 const profileCoursesList = document.getElementById('profile-courses-list');
-const profileSavedList = document.getElementById('profile-saved-list');
 const profileAvatarEditBtn = document.getElementById('profile-avatar-edit-btn');
 const avatarMenu = document.getElementById('avatar-menu');
 const avatarCameraInput = document.getElementById('avatar-camera-input');
@@ -766,7 +768,9 @@ function applyLanguage(lang, persist = false) {
               ? 'navNotifications'
               : tab === 'settings'
                 ? 'navSettings'
-                : 'navCourses';
+                : tab === 'saved'
+                  ? 'profileTabSaved'
+                  : 'navCourses';
     const label = t(key);
     btn.setAttribute('aria-label', label);
     btn.title = label;
@@ -1565,8 +1569,15 @@ function getCoursesForProfile(profileId) {
 function renderSubscribedCourses() {
   if (!subscribedCoursesListEl) return;
   const subscribed = coursesCatalog.filter((c) => c.is_subscribed);
+  const hasCourses = subscribed.length > 0;
+  if (coursesPanel) {
+    coursesPanel.classList.toggle('app-panel-top', hasCourses);
+  }
+  if (coursesPageWrapEl) {
+    coursesPageWrapEl.hidden = !hasCourses;
+  }
   if (coursesEmptyCardEl) {
-    coursesEmptyCardEl.hidden = subscribed.length > 0;
+    coursesEmptyCardEl.hidden = hasCourses;
   }
   subscribedCoursesListEl.innerHTML = subscribed.map(renderCourseCardHtml).join('');
 }
@@ -1950,21 +1961,21 @@ function renderProfileShorts() {
 }
 
 function renderProfileSavedShorts() {
-  if (!profileSavedList) return;
+  if (!savedShortsListEl) return;
   const list = shorts
     .filter((s) => savedIds.has(s.id))
     .map((s) => getLocalizedShort(s));
-  profileSavedList.classList.toggle('is-empty', list.length === 0);
-  if (list.length === 0) {
-    profileSavedList.innerHTML = `
-      <div class="profile-section-empty">
-        <p class="profile-section-empty-text">${t('profileSavedEmpty')}</p>
-      </div>
-    `;
-    return;
+  const hasSaved = list.length > 0;
+  if (savedPanel) {
+    savedPanel.classList.toggle('app-panel-top', hasSaved);
   }
-
-  profileSavedList.innerHTML = list.map(renderShortTileHtml).join('');
+  if (savedPageWrapEl) {
+    savedPageWrapEl.hidden = !hasSaved;
+  }
+  if (savedEmptyCardEl) {
+    savedEmptyCardEl.hidden = hasSaved;
+  }
+  savedShortsListEl.innerHTML = list.map(renderShortTileHtml).join('');
 }
 
 function renderProfileCourses() {
@@ -1983,17 +1994,9 @@ function renderProfileCourses() {
 }
 
 function setActiveProfileSection(section) {
-  const own = isViewingOwnProfile();
-  if (section === 'courses') {
-    activeProfileSection = 'courses';
-  } else if (section === 'saved' && own) {
-    activeProfileSection = 'saved';
-  } else {
-    activeProfileSection = 'shorts';
-  }
+  activeProfileSection = section === 'courses' ? 'courses' : 'shorts';
   if (profileShortsSection) profileShortsSection.hidden = activeProfileSection !== 'shorts';
   if (profileCoursesSection) profileCoursesSection.hidden = activeProfileSection !== 'courses';
-  if (profileSavedSection) profileSavedSection.hidden = activeProfileSection !== 'saved';
   document.querySelectorAll('[data-profile-section]').forEach((btn) => {
     const isActive = btn.dataset.profileSection === activeProfileSection;
     btn.classList.toggle('active', isActive);
@@ -2051,10 +2054,6 @@ function renderUserProfile() {
   if (profileEditBtn) profileEditBtn.hidden = !own;
   if (profileShortsCreateWrap) profileShortsCreateWrap.hidden = !own;
   if (profileCoursesCreateWrap) profileCoursesCreateWrap.hidden = !own;
-  if (profileSavedTabBtn) profileSavedTabBtn.hidden = !own;
-  if (!own && activeProfileSection === 'saved') {
-    setActiveProfileSection('shorts');
-  }
 
   document.querySelectorAll('[data-user-avatar]').forEach((wrap) => {
     const img = wrap.querySelector('[data-user-avatar-img]');
@@ -2493,6 +2492,7 @@ function setActiveFeedTab(tab) {
   if (messagesPanel) messagesPanel.hidden = tab !== 'messages';
   if (notificationsPanel) notificationsPanel.hidden = tab !== 'notifications';
   if (coursesPanel) coursesPanel.hidden = tab !== 'courses';
+  if (savedPanel) savedPanel.hidden = tab !== 'saved';
   if (courseDetailPanel) courseDetailPanel.hidden = tab !== 'course-detail';
   if (settingsPanel) settingsPanel.hidden = tab !== 'settings';
   if (tab !== 'feed') {
@@ -2506,6 +2506,9 @@ function setActiveFeedTab(tab) {
   }
   if (tab === 'courses') {
     renderSubscribedCourses();
+  }
+  if (tab === 'saved') {
+    renderProfileSavedShorts();
   }
   if (tab === 'course-detail') {
     renderCourseDetail();
@@ -3532,8 +3535,8 @@ if (profileShortsList) {
   profileShortsList.addEventListener('click', handleOpenShortTileClick);
 }
 
-if (profileSavedList) {
-  profileSavedList.addEventListener('click', handleOpenShortTileClick);
+if (savedShortsListEl) {
+  savedShortsListEl.addEventListener('click', handleOpenShortTileClick);
 }
 
 if (feedMenuToggle) {

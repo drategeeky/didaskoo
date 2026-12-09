@@ -11,7 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="../style.css?v=28" />
+    <link rel="stylesheet" href="../style.css?v=29" />
   </head>
   <body class="landing-page">
     <!-- LANDING VIEW -->
@@ -421,6 +421,25 @@
           <button
             type="button"
             class="sidebar-btn"
+            data-feed-tab="saved"
+            aria-label="Saved"
+            title="Saved"
+          >
+            <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span class="sidebar-label" data-i18n="profileTabSaved">Saved</span>
+          </button>
+
+          <button
+            type="button"
+            class="sidebar-btn"
             data-feed-tab="settings"
             aria-label="Settings"
             title="Settings"
@@ -652,7 +671,7 @@
             Modify profile
           </button>
 
-          <!-- Profile Sections: Shorts, Courses & Saved -->
+          <!-- Profile Sections: Shorts & Courses -->
           <div class="profile-sections">
             <div class="profile-tabs" role="tablist">
               <button
@@ -674,17 +693,6 @@
                 data-i18n="navCourses"
               >
                 Courses
-              </button>
-              <button
-                type="button"
-                id="profile-saved-tab"
-                class="profile-tab"
-                role="tab"
-                aria-selected="false"
-                data-profile-section="saved"
-                data-i18n="profileTabSaved"
-              >
-                Saved
               </button>
             </div>
 
@@ -718,10 +726,6 @@
                 </button>
                 <p id="profile-add-course-feedback" class="create-feedback" hidden></p>
               </div>
-            </div>
-
-            <div id="profile-saved-section" class="profile-section-body" hidden>
-              <div id="profile-saved-list" class="profile-shorts-grid"></div>
             </div>
           </div>
         </div>
@@ -824,33 +828,57 @@
       </section>
 
       <!-- COURSES PANEL (subscribed courses) -->
-      <section id="courses-panel" class="app-panel app-panel-top" aria-label="Courses" hidden>
-        <div class="courses-page">
+      <section id="courses-panel" class="app-panel" aria-label="Courses" hidden>
+        <div id="courses-page-wrap" class="courses-page" hidden>
           <h1 class="panel-title courses-page-title" data-i18n="navCourses">Courses</h1>
           <div id="subscribed-courses-list" class="courses-list"></div>
-          <div id="courses-empty-card" class="panel-card placeholder-card">
-            <div class="placeholder-icon-wrap" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-                <path
-                  d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-            </div>
-            <p class="panel-text" data-i18n="coursesPlaceholder">
-              You haven’t subscribed to any courses yet. Courses you subscribe to will appear here.
-            </p>
+        </div>
+        <div id="courses-empty-card" class="panel-card placeholder-card">
+          <div class="placeholder-icon-wrap" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path
+                d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
           </div>
+          <h1 class="panel-title" data-i18n="navCourses">Courses</h1>
+          <p class="panel-text" data-i18n="coursesPlaceholder">
+            You haven’t subscribed to any courses yet. Courses you subscribe to will appear here.
+          </p>
+        </div>
+      </section>
+
+      <!-- SAVED SHORTS PANEL -->
+      <section id="saved-panel" class="app-panel" aria-label="Saved shorts" hidden>
+        <div id="saved-page-wrap" class="courses-page" hidden>
+          <h1 class="panel-title courses-page-title" data-i18n="profileTabSaved">Saved</h1>
+          <div id="saved-shorts-list" class="profile-shorts-grid"></div>
+        </div>
+        <div id="saved-empty-card" class="panel-card placeholder-card">
+          <div class="placeholder-icon-wrap" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path
+                d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </div>
+          <h1 class="panel-title" data-i18n="profileTabSaved">Saved</h1>
+          <p class="panel-text" data-i18n="profileSavedEmpty">No saved shorts yet.</p>
         </div>
       </section>
 
@@ -1429,6 +1457,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../supabase-config.js"></script>
-    <script src="../script.js?v=28"></script>
+    <script src="../script.js?v=29"></script>
   </body>
 </html>

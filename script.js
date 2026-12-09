@@ -1603,19 +1603,43 @@ async function refreshFeed(scrollToTop = false) {
 
 // Pull-down (touch) and scroll-up (wheel/trackpad) refresh at the top of the feed
 let pullStartY = 0;
+let pullStartX = 0;
 let pullDistance = 0;
 let isPullTracking = false;
+let isPullDragging = false;
+let pullResetTimer = null;
+
+function resetFeedPullTransform(animate = true) {
+  clearTimeout(pullResetTimer);
+  if (!feedEl.style.transform) return;
+  if (animate) {
+    feedEl.style.transition = 'transform 0.2s ease-out';
+    feedEl.style.transform = 'translateY(0px)';
+    pullResetTimer = setTimeout(() => {
+      feedEl.style.transition = '';
+      feedEl.style.transform = '';
+    }, 220);
+  } else {
+    feedEl.style.transition = '';
+    feedEl.style.transform = '';
+  }
+}
 
 feedEl.addEventListener(
   'touchstart',
   (e) => {
+    clearTimeout(pullResetTimer);
     if (feedView.hidden || isRefreshingFeed || feedEl.scrollTop > 1 || e.touches.length !== 1) {
       isPullTracking = false;
+      isPullDragging = false;
       return;
     }
     pullStartY = e.touches[0].clientY;
+    pullStartX = e.touches[0].clientX;
     pullDistance = 0;
     isPullTracking = true;
+    isPullDragging = false;
+    feedEl.style.transition = '';
   },
   { passive: true }
 );
@@ -1626,25 +1650,45 @@ feedEl.addEventListener(
     if (!isPullTracking || isRefreshingFeed || e.touches.length !== 1) return;
     if (feedEl.scrollTop > 1) {
       isPullTracking = false;
+      isPullDragging = false;
       pullDistance = 0;
+      resetFeedPullTransform(false);
       hideFeedRefreshIndicator();
       return;
     }
+
     const dy = e.touches[0].clientY - pullStartY;
-    if (dy > 14) {
+    const dx = Math.abs(e.touches[0].clientX - pullStartX);
+
+    // If user scrolls up (to next short) or swipes horizontally, stop tracking pull-to-refresh
+    if (!isPullDragging && (dy < 0 || dx > dy)) {
+      isPullTracking = false;
+      return;
+    }
+
+    if (dy > 8) {
+      isPullDragging = true;
+      if (e.cancelable) {
+        e.preventDefault();
+      }
       pullDistance = dy;
+      const visualOffset = Math.min(dy * 0.35, 56);
+      feedEl.style.transform = `translateY(${visualOffset}px)`;
       showFeedRefreshIndicator(dy >= 64 ? 'releaseToRefresh' : 'pullToRefresh', false);
-    } else if (pullDistance > 0) {
+    } else if (isPullDragging) {
       pullDistance = 0;
+      resetFeedPullTransform(false);
       hideFeedRefreshIndicator();
     }
   },
-  { passive: true }
+  { passive: false }
 );
 
 function handlePullCancel() {
   isPullTracking = false;
+  isPullDragging = false;
   pullDistance = 0;
+  resetFeedPullTransform(true);
   if (!isRefreshingFeed) {
     hideFeedRefreshIndicator();
   }
@@ -1652,9 +1696,11 @@ function handlePullCancel() {
 
 function handlePullEnd() {
   if (!isPullTracking) return;
-  const shouldRefresh = pullDistance >= 64;
+  const shouldRefresh = isPullDragging && pullDistance >= 64;
   isPullTracking = false;
+  isPullDragging = false;
   pullDistance = 0;
+  resetFeedPullTransform(true);
   if (shouldRefresh) {
     refreshFeed(false);
   } else if (!isRefreshingFeed) {

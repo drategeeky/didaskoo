@@ -8,6 +8,9 @@ const I18N = {
     navDownload: 'Download',
     createAccount: 'Create account',
     signIn: 'Sign in',
+    continueGoogle: 'Continue with Google',
+    continueApple: 'Continue with Apple',
+    or: 'or',
     aboutKicker: 'About Didaskoo',
     aboutTitle: 'Scroll smarter. Grow every minute.',
     aboutText:
@@ -40,6 +43,9 @@ const I18N = {
     navDownload: 'Télécharger',
     createAccount: 'Créer un compte',
     signIn: 'Se connecter',
+    continueGoogle: 'Continuer avec Google',
+    continueApple: 'Continuer avec Apple',
+    or: 'ou',
     aboutKicker: 'À propos de Didaskoo',
     aboutTitle: 'Scrollez plus intelligemment. Progressez chaque minute.',
     aboutText:
@@ -632,9 +638,43 @@ function updateUserUI(user) {
   if (signoutBtn) signoutBtn.hidden = !user;
 }
 
-// Initial language + route setup (feed requires an authenticated session)
+function hasOAuthCallbackParams() {
+  const search = new URLSearchParams(window.location.search);
+  const hash = window.location.hash || '';
+  return (
+    search.has('code') ||
+    search.has('error') ||
+    search.has('error_description') ||
+    hash.includes('access_token=') ||
+    hash.includes('error=') ||
+    hash.includes('error_description=')
+  );
+}
+
+function getOAuthCallbackError() {
+  const search = new URLSearchParams(window.location.search);
+  const hash = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+  return (
+    search.get('error_description') ||
+    search.get('error') ||
+    hash.get('error_description') ||
+    hash.get('error') ||
+    null
+  );
+}
+
+// Initial language + route setup (preserve URL params until Supabase parses any OAuth callback)
 const initialRequestedView = getViewFromPath();
-showView('landing', false);
+const initialOAuthCallback = hasOAuthCallbackParams();
+const initialOAuthError = getOAuthCallbackError();
+
+if (!initialOAuthCallback) {
+  showView('landing', false);
+} else {
+  landingView.hidden = false;
+  feedView.hidden = true;
+  document.body.className = 'landing-page';
+}
 applyLanguage(currentLang, false);
 
 // Load Supabase data & session
@@ -646,19 +686,27 @@ if (sb) {
     updateUserUI(user);
     if (user) {
       loadUserInteractions(user.id);
-      if (initialRequestedView === 'feed') {
+      if (initialRequestedView === 'feed' || initialOAuthCallback) {
+        closeAuthModal();
         showView('feed', false);
       }
-    } else if (initialRequestedView === 'feed') {
+    } else if (initialOAuthError) {
+      showView('landing', false);
+      openAuthModal('signin');
+      showAuthMsg(initialOAuthError);
+    } else if (initialRequestedView === 'feed' || initialOAuthCallback) {
       showView('landing', false);
     }
   });
 
-  sb.auth.onAuthStateChange((_event, session) => {
+  sb.auth.onAuthStateChange((event, session) => {
     const user = session ? session.user : null;
     updateUserUI(user);
     loadUserInteractions(user ? user.id : null);
-    if (!user && !feedView.hidden) {
+    if (user && (event === 'SIGNED_IN' || !authModal.hidden)) {
+      closeAuthModal();
+      showView('feed', false);
+    } else if (!user && !feedView.hidden) {
       showView('landing', false);
     }
   });
@@ -695,6 +743,47 @@ authModal.addEventListener('click', (e) => {
 
 authSwitch.addEventListener('click', () => {
   setAuthModalMode(authMode === 'signup' ? 'signin' : 'signup');
+});
+
+const oauthButtons = document.querySelectorAll('[data-oauth-provider]');
+oauthButtons.forEach((btn) => {
+  btn.addEventListener('click', async () => {
+    if (!sb) {
+      showAuthMsg(t('configMissing'));
+      return;
+    }
+
+    const provider = btn.dataset.oauthProvider;
+    authMessage.hidden = true;
+    oauthButtons.forEach((b) => {
+      b.disabled = true;
+    });
+    authSubmit.disabled = true;
+
+    try {
+      const redirectTo =
+        window.location.protocol === 'file:'
+          ? undefined
+          : `${window.location.origin}/feed`;
+      const { error } = await sb.auth.signInWithOAuth({
+        provider,
+        options: redirectTo ? { redirectTo } : undefined,
+      });
+      if (error) {
+        showAuthMsg(error.message);
+        oauthButtons.forEach((b) => {
+          b.disabled = false;
+        });
+        authSubmit.disabled = false;
+      }
+    } catch (err) {
+      showAuthMsg((err && err.message) || 'Authentication failed.');
+      oauthButtons.forEach((b) => {
+        b.disabled = false;
+      });
+      authSubmit.disabled = false;
+    }
+  });
 });
 
 authForm.addEventListener('submit', async (e) => {

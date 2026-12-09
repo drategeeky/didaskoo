@@ -3234,6 +3234,8 @@ body.landing-page {
 
   .feed-topbar-left {
     display: flex;
+    align-items: center;
+    gap: 6px;
   }
 
   .feed-topbar-logo {

@@ -1896,13 +1896,12 @@ body.landing-page {
 
 .avatar-crop-stage {
   position: relative;
-  width: 232px;
-  height: 232px;
-  border-radius: 50%;
+  width: 280px;
+  height: 280px;
+  border-radius: 20px;
   overflow: hidden;
   background: #17152a;
-  border: 3px solid var(--violet);
-  box-shadow: 0 12px 30px rgba(111, 81, 237, 0.22);
+  box-shadow: 0 12px 30px rgba(23, 21, 42, 0.22);
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -1910,6 +1909,20 @@ body.landing-page {
 
 .avatar-crop-stage:active {
   cursor: grabbing;
+}
+
+.avatar-crop-mask {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 220px;
+  height: 220px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 0 0 999px rgba(15, 13, 30, 0.58);
+  pointer-events: none;
+  z-index: 2;
 }
 
 .avatar-crop-img {

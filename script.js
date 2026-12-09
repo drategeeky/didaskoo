@@ -2094,11 +2094,13 @@ document.querySelectorAll('[data-create-action]').forEach((btn) => {
 });
 
 // ================= PROFILE PICTURE MENU & RESIZE / CROP MODAL =================
+const AVATAR_CROP_DIAMETER = 220;
+
 let cropState = {
   naturalWidth: 0,
   naturalHeight: 0,
-  baseWidth: 232,
-  baseHeight: 232,
+  baseWidth: AVATAR_CROP_DIAMETER,
+  baseHeight: AVATAR_CROP_DIAMETER,
   zoom: 1,
   offsetX: 0,
   offsetY: 0,
@@ -2108,6 +2110,7 @@ let cropState = {
   startOffsetX: 0,
   startOffsetY: 0,
   objectUrl: null,
+  isNewUpload: false,
 };
 
 function closeAvatarMenu() {
@@ -2134,12 +2137,19 @@ function getCurrentAvatarUrlWeb() {
   return (currentProfile && currentProfile.avatar_url) || meta.avatar_url || meta.picture || '';
 }
 
+function getOriginalAvatarUrlWeb() {
+  if (!sb || !currentUser) return '';
+  const { data } = sb.storage
+    .from('avatars')
+    .getPublicUrl(`${currentUser.id}/avatar-original.jpg`);
+  return data && data.publicUrl ? `${data.publicUrl}?t=${Date.now()}` : '';
+}
+
 function clampCropOffsets() {
-  const stageSize = avatarCropStage ? avatarCropStage.clientWidth || 232 : 232;
   const scaledW = cropState.baseWidth * cropState.zoom;
   const scaledH = cropState.baseHeight * cropState.zoom;
-  const maxX = Math.max(0, (scaledW - stageSize) / 2);
-  const maxY = Math.max(0, (scaledH - stageSize) / 2);
+  const maxX = Math.max(0, (scaledW - AVATAR_CROP_DIAMETER) / 2);
+  const maxY = Math.max(0, (scaledH - AVATAR_CROP_DIAMETER) / 2);
   cropState.offsetX = Math.max(-maxX, Math.min(maxX, cropState.offsetX));
   cropState.offsetY = Math.max(-maxY, Math.min(maxY, cropState.offsetY));
 }
@@ -2161,21 +2171,21 @@ function closeAvatarResizeModal() {
   }
 }
 
-function openAvatarResizeModal(imageSrc, isObjectUrl = false) {
+function openAvatarResizeModal(imageSrc, isObjectUrl = false, fallbackSrc = '') {
   if (!avatarResizeModal || !avatarCropImg) return;
   if (cropState.objectUrl) {
     URL.revokeObjectURL(cropState.objectUrl);
     cropState.objectUrl = null;
   }
   if (isObjectUrl) cropState.objectUrl = imageSrc;
+  cropState.isNewUpload = isObjectUrl;
   if (avatarCropMessage) avatarCropMessage.hidden = true;
 
   avatarCropImg.crossOrigin = isObjectUrl ? null : 'anonymous';
   avatarCropImg.onload = () => {
-    const stageSize = avatarCropStage ? avatarCropStage.clientWidth || 232 : 232;
-    const nw = avatarCropImg.naturalWidth || stageSize;
-    const nh = avatarCropImg.naturalHeight || stageSize;
-    const coverScale = Math.max(stageSize / nw, stageSize / nh);
+    const nw = avatarCropImg.naturalWidth || AVATAR_CROP_DIAMETER;
+    const nh = avatarCropImg.naturalHeight || AVATAR_CROP_DIAMETER;
+    const coverScale = Math.max(AVATAR_CROP_DIAMETER / nw, AVATAR_CROP_DIAMETER / nh);
     cropState.naturalWidth = nw;
     cropState.naturalHeight = nh;
     cropState.baseWidth = nw * coverScale;
@@ -2187,6 +2197,10 @@ function openAvatarResizeModal(imageSrc, isObjectUrl = false) {
     applyCropTransform();
   };
   avatarCropImg.onerror = () => {
+    if (fallbackSrc) {
+      openAvatarResizeModal(fallbackSrc, false, '');
+      return;
+    }
     closeAvatarResizeModal();
     showProfileAvatarStatus(t('avatarUploadFailed'), true);
   };
@@ -2219,7 +2233,8 @@ document.querySelectorAll('[data-avatar-action]').forEach((btn) => {
         showProfileAvatarStatus(t('avatarNoPhotoYet'), true);
         return;
       }
-      openAvatarResizeModal(existingUrl, false);
+      const originalUrl = getOriginalAvatarUrlWeb();
+      openAvatarResizeModal(originalUrl || existingUrl, false, originalUrl ? existingUrl : '');
     } else if (action === 'camera') {
       if (avatarCameraInput) {
         avatarCameraInput.value = '';
@@ -2258,6 +2273,7 @@ if (avatarZoomSlider) {
 
 if (avatarCropStage) {
   avatarCropStage.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
     cropState.dragging = true;
     cropState.startX = e.clientX;
     cropState.startY = e.clientY;
@@ -2270,6 +2286,7 @@ if (avatarCropStage) {
 
   avatarCropStage.addEventListener('pointermove', (e) => {
     if (!cropState.dragging) return;
+    e.preventDefault();
     cropState.offsetX = cropState.startOffsetX + (e.clientX - cropState.startX);
     cropState.offsetY = cropState.startOffsetY + (e.clientY - cropState.startY);
     applyCropTransform();
@@ -2290,6 +2307,24 @@ if (avatarResizeModal) {
   });
 }
 
+async function renderOriginalJpegBlob(imgEl) {
+  const maxDim = 1600;
+  const nw = imgEl.naturalWidth || 512;
+  const nh = imgEl.naturalHeight || 512;
+  const scale = Math.min(1, maxDim / Math.max(nw, nh));
+  const w = Math.max(1, Math.round(nw * scale));
+  const h = Math.max(1, Math.round(nh * scale));
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const cx = c.getContext('2d');
+  if (!cx) return null;
+  cx.fillStyle = '#FFFFFF';
+  cx.fillRect(0, 0, w, h);
+  cx.drawImage(imgEl, 0, 0, w, h);
+  return new Promise((resolve) => c.toBlob(resolve, 'image/jpeg', 0.88));
+}
+
 if (avatarCropSaveBtn) {
   avatarCropSaveBtn.addEventListener('click', async () => {
     if (!sb || !currentUser || !avatarCropImg) return;
@@ -2298,7 +2333,6 @@ if (avatarCropSaveBtn) {
 
     try {
       const outputSize = 512;
-      const stageSize = avatarCropStage ? avatarCropStage.clientWidth || 232 : 232;
       const canvas = document.createElement('canvas');
       canvas.width = outputSize;
       canvas.height = outputSize;
@@ -2307,9 +2341,9 @@ if (avatarCropSaveBtn) {
 
       const scaledW = cropState.baseWidth * cropState.zoom;
       const scaledH = cropState.baseHeight * cropState.zoom;
-      const drawX = (stageSize - scaledW) / 2 + cropState.offsetX;
-      const drawY = (stageSize - scaledH) / 2 + cropState.offsetY;
-      const ratio = outputSize / stageSize;
+      const drawX = (AVATAR_CROP_DIAMETER - scaledW) / 2 + cropState.offsetX;
+      const drawY = (AVATAR_CROP_DIAMETER - scaledH) / 2 + cropState.offsetY;
+      const ratio = outputSize / AVATAR_CROP_DIAMETER;
 
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, outputSize, outputSize);
@@ -2327,10 +2361,28 @@ if (avatarCropSaveBtn) {
       if (!blob) throw new Error(t('avatarUploadFailed'));
 
       const filePath = `${currentUser.id}/avatar.jpg`;
-      const { error: uploadErr } = await sb.storage
-        .from('avatars')
-        .upload(filePath, blob, { upsert: true, contentType: 'image/jpeg' });
-      if (uploadErr) throw uploadErr;
+      const uploads = [
+        sb.storage
+          .from('avatars')
+          .upload(filePath, blob, { upsert: true, contentType: 'image/jpeg' }),
+      ];
+
+      if (cropState.isNewUpload) {
+        const origBlob = await renderOriginalJpegBlob(avatarCropImg);
+        if (origBlob) {
+          uploads.push(
+            sb.storage
+              .from('avatars')
+              .upload(`${currentUser.id}/avatar-original.jpg`, origBlob, {
+                upsert: true,
+                contentType: 'image/jpeg',
+              })
+          );
+        }
+      }
+
+      const [croppedRes] = await Promise.all(uploads);
+      if (croppedRes.error) throw croppedRes.error;
 
       const { data: urlData } = sb.storage.from('avatars').getPublicUrl(filePath);
       const freshUrl = `${urlData.publicUrl}?t=${Date.now()}`;

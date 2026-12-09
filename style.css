@@ -874,7 +874,8 @@ body.landing-page {
 }
 
 /* ================= COMPLETE SIGN-UP VIEW ================= */
-.signup-back-btn {
+.signup-back-btn,
+.back-btn {
   border: none;
   background: transparent;
   font-family: var(--font-heading);
@@ -882,13 +883,17 @@ body.landing-page {
   font-weight: 800;
   color: var(--muted);
   cursor: pointer;
-  padding: 6px 8px;
+  padding: 6px 10px;
   border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   white-space: nowrap;
   transition: color 0.16s ease, background 0.16s ease;
 }
 
-.signup-back-btn:hover {
+.signup-back-btn:hover,
+.back-btn:hover {
   color: var(--violet);
   background: rgba(111, 81, 237, 0.08);
 }

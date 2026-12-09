@@ -11,7 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="../style.css?v=11" />
+    <link rel="stylesheet" href="../style.css?v=12" />
   </head>
   <body class="landing-page">
     <!-- LANDING VIEW -->
@@ -530,13 +530,33 @@
 
             <div id="profile-shorts-section" class="profile-section-body">
               <div id="profile-shorts-list" class="profile-shorts-list"></div>
+              <div class="create-square-wrap">
+                <button
+                  type="button"
+                  id="post-short-btn"
+                  class="create-square-btn"
+                  data-create-action="short"
+                >
+                  <span class="create-square-plus" aria-hidden="true">+</span>
+                  <span class="create-square-label" data-i18n="postShort">Post short</span>
+                </button>
+                <p id="post-short-feedback" class="create-feedback" hidden></p>
+              </div>
             </div>
 
             <div id="profile-courses-section" class="profile-section-body" hidden>
-              <div class="profile-section-empty">
-                <p class="profile-section-empty-text" data-i18n="profileCoursesEmpty">
-                  No courses started yet. Bite-sized courses are coming soon.
-                </p>
+              <div id="profile-courses-list" class="profile-shorts-list"></div>
+              <div class="create-square-wrap">
+                <button
+                  type="button"
+                  id="profile-add-course-btn"
+                  class="create-square-btn"
+                  data-create-action="course"
+                >
+                  <span class="create-square-plus" aria-hidden="true">+</span>
+                  <span class="create-square-label" data-i18n="addCourse">Add course</span>
+                </button>
+                <p id="profile-add-course-feedback" class="create-feedback" hidden></p>
               </div>
             </div>
           </div>
@@ -645,32 +665,22 @@
       <!-- COURSES PANEL -->
       <section id="courses-panel" class="app-panel" aria-label="Courses" hidden>
         <div class="panel-card placeholder-card">
-          <div class="placeholder-icon-wrap" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path
-                d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-              <path
-                d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            </svg>
-          </div>
-          <span class="info-kicker" data-i18n="comingSoon">Coming soon</span>
           <h1 class="panel-title" data-i18n="navCourses">Courses</h1>
           <p class="panel-text" data-i18n="coursesPlaceholder">
             Structured bite-sized courses on habits, focus, learning, and communication are on the way.
           </p>
-          <button type="button" class="btn btn-primary panel-cta" data-logo-action="feed" data-i18n="backToFeed">
-            Back to Shorts
-          </button>
+          <div class="create-square-wrap">
+            <button
+              type="button"
+              id="courses-add-course-btn"
+              class="create-square-btn"
+              data-create-action="course"
+            >
+              <span class="create-square-plus" aria-hidden="true">+</span>
+              <span class="create-square-label" data-i18n="addCourse">Add course</span>
+            </button>
+            <p id="courses-add-course-feedback" class="create-feedback" hidden></p>
+          </div>
         </div>
       </section>
       <!-- NOTIFICATIONS PANEL -->
@@ -722,14 +732,6 @@
           <h1 class="panel-title" data-i18n="navSettings">Settings</h1>
 
           <div class="settings-list">
-            <div class="settings-row">
-              <span class="settings-row-label" data-i18n="settingsLanguage">Language</span>
-              <div class="settings-lang-pills">
-                <button type="button" class="settings-pill" data-lang-select="en">English</button>
-                <button type="button" class="settings-pill" data-lang-select="fr">Français</button>
-              </div>
-            </div>
-
             <button type="button" class="settings-action-row" data-open-edit-profile>
               <span class="settings-row-label" data-i18n="modifyProfile">Modify profile</span>
               <span class="settings-chevron" aria-hidden="true">›</span>
@@ -1199,6 +1201,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../supabase-config.js"></script>
-    <script src="../script.js?v=11"></script>
+    <script src="../script.js?v=12"></script>
   </body>
 </html>

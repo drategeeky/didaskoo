@@ -29,15 +29,17 @@ const I18N = {
     navNotifications: 'Notifications',
     navCourses: 'Courses',
     navSettings: 'Settings',
-    settingsLanguage: 'Language',
     modifyProfile: 'Modify profile',
     saveChanges: 'Save changes',
     cancel: 'Cancel',
     profileUpdated: 'Profile updated!',
     profileTabShorts: 'Shorts',
-    profileShortsEmpty: 'Shorts you like or save will appear here.',
-    profileCoursesEmpty: 'No courses started yet. Bite-sized courses are coming soon.',
-    exploreShorts: 'Explore Shorts',
+    postShort: 'Post short',
+    addCourse: 'Add course',
+    postShortComingSoon: 'Short posting is coming soon!',
+    addCourseComingSoon: 'Course creation is coming soon!',
+    profileShortsEmpty: 'No shorts posted yet.',
+    profileCoursesEmpty: 'No courses published yet.',
     comingSoon: 'Coming soon',
     backToFeed: 'Back to Shorts',
     profileStudents: 'Students',
@@ -136,15 +138,17 @@ const I18N = {
     navNotifications: 'Notifications',
     navCourses: 'Cours',
     navSettings: 'Paramètres',
-    settingsLanguage: 'Langue',
     modifyProfile: 'Modifier le profil',
     saveChanges: 'Enregistrer',
     cancel: 'Annuler',
     profileUpdated: 'Profil mis à jour !',
     profileTabShorts: 'Shorts',
-    profileShortsEmpty: 'Les shorts que vous aimez ou enregistrez apparaîtront ici.',
-    profileCoursesEmpty: 'Aucun cours commencé pour le moment. Les mini-cours arrivent bientôt.',
-    exploreShorts: 'Découvrir les Shorts',
+    postShort: 'Publier un short',
+    addCourse: 'Ajouter un cours',
+    postShortComingSoon: 'La publication de shorts arrive bientôt !',
+    addCourseComingSoon: 'La création de cours arrive bientôt !',
+    profileShortsEmpty: 'Aucun short publié pour le moment.',
+    profileCoursesEmpty: 'Aucun cours publié pour le moment.',
     comingSoon: 'Bientôt disponible',
     backToFeed: 'Retour aux Shorts',
     profileStudents: 'Élèves',
@@ -479,6 +483,7 @@ const profileEditSaveBtn = document.getElementById('profile-edit-save');
 const profileShortsSection = document.getElementById('profile-shorts-section');
 const profileCoursesSection = document.getElementById('profile-courses-section');
 const profileShortsList = document.getElementById('profile-shorts-list');
+const profileCoursesList = document.getElementById('profile-courses-list');
 const signoutBtn = document.getElementById('signout-btn');
 const openAppBtn = document.getElementById('open-app-btn');
 const menuToggle = document.getElementById('menu-toggle');
@@ -539,6 +544,8 @@ let lastRenderedFeedHtml = '';
 let activeFeedTab = 'feed';
 let activeProfileSection = 'shorts';
 let currentProfile = null;
+let profileOwnShorts = [];
+let profileOwnCourses = [];
 let searchQuery = '';
 
 const todayIsoMax = new Date().toISOString().split('T')[0];
@@ -1162,42 +1169,27 @@ function computeInitials(fullName, username, email) {
 }
 
 function updateProfileStatsUI() {
-  const userShortsCount = shorts.filter(
-    (item) => likedIds.has(item.id) || savedIds.has(item.id)
-  ).length;
   if (profileStudentsCountEl) profileStudentsCountEl.textContent = '0';
-  if (profileShortsCountEl) profileShortsCountEl.textContent = String(userShortsCount);
-  if (profileCoursesCountEl) profileCoursesCountEl.textContent = '0';
+  if (profileShortsCountEl) profileShortsCountEl.textContent = String(profileOwnShorts.length);
+  if (profileCoursesCountEl) profileCoursesCountEl.textContent = String(profileOwnCourses.length);
   renderProfileShorts();
+  renderProfileCourses();
 }
 
 function renderProfileShorts() {
   if (!profileShortsList) return;
-  const userShorts = shorts
-    .map((raw) => getLocalizedShort(raw))
-    .filter((item) => likedIds.has(item.id) || savedIds.has(item.id));
-
-  if (userShorts.length === 0) {
+  if (profileOwnShorts.length === 0) {
     profileShortsList.innerHTML = `
       <div class="profile-section-empty">
         <p class="profile-section-empty-text">${t('profileShortsEmpty')}</p>
-        <button type="button" class="btn btn-primary panel-cta" data-explore-shorts>
-          ${t('exploreShorts')}
-        </button>
       </div>
     `;
     return;
   }
 
-  profileShortsList.innerHTML = userShorts
-    .map((item) => {
-      const badges = [
-        likedIds.has(item.id) ? '♥' : '',
-        savedIds.has(item.id) ? '★' : '',
-      ]
-        .filter(Boolean)
-        .join(' ');
-      return `
+  profileShortsList.innerHTML = profileOwnShorts
+    .map(
+      (item) => `
         <button
           type="button"
           class="profile-short-item"
@@ -1206,12 +1198,33 @@ function renderProfileShorts() {
         >
           <span class="profile-short-meta">
             <span>${item.topic}</span>
-            <span>${badges}</span>
           </span>
           <span class="profile-short-title">${item.title}</span>
         </button>
-      `;
-    })
+      `
+    )
+    .join('');
+}
+
+function renderProfileCourses() {
+  if (!profileCoursesList) return;
+  if (profileOwnCourses.length === 0) {
+    profileCoursesList.innerHTML = `
+      <div class="profile-section-empty">
+        <p class="profile-section-empty-text">${t('profileCoursesEmpty')}</p>
+      </div>
+    `;
+    return;
+  }
+
+  profileCoursesList.innerHTML = profileOwnCourses
+    .map(
+      (course) => `
+        <div class="profile-short-item" style="background: ${course.bg};">
+          <span class="profile-short-title">${course.title}</span>
+        </div>
+      `
+    )
     .join('');
 }
 
@@ -2025,6 +2038,18 @@ if (profileEditForm) {
 document.querySelectorAll('[data-profile-section]').forEach((btn) => {
   btn.addEventListener('click', () => {
     setActiveProfileSection(btn.dataset.profileSection);
+  });
+});
+
+document.querySelectorAll('[data-create-action]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const action = btn.dataset.createAction;
+    const wrap = btn.closest('.create-square-wrap');
+    const feedback = wrap ? wrap.querySelector('.create-feedback') : null;
+    if (!feedback) return;
+    feedback.textContent =
+      action === 'short' ? t('postShortComingSoon') : t('addCourseComingSoon');
+    feedback.hidden = false;
   });
 });
 

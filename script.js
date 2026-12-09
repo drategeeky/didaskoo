@@ -59,8 +59,14 @@ const I18N = {
       'You’re all caught up. Updates on new shorts, courses, and replies will appear here.',
     coursesPlaceholder:
       'Structured bite-sized courses on habits, focus, learning, and communication are on the way.',
-    searchPlaceholder: 'Search shorts...',
+    searchPlaceholder: 'Search Didaskoo...',
     searchNoResults: 'No shorts match your search.',
+    searchTabProfiles: 'Profiles',
+    searchTabDomains: 'Domains',
+    searchCoursesEmpty: 'No courses found yet.',
+    searchProfilesEmpty: 'No profiles match your search.',
+    searchProfilesLoading: 'Searching profiles...',
+    searchDomainsEmpty: 'No domains match your search.',
     clearSearch: 'Clear search',
     showPassword: 'Show password',
     hidePassword: 'Hide password',
@@ -177,8 +183,14 @@ const I18N = {
       'Vous êtes à jour. Les alertes de nouveaux shorts, cours et réponses apparaîtront ici.',
     coursesPlaceholder:
       'Des mini-cours structurés sur les habitudes, la concentration, l’apprentissage et la communication arrivent bientôt.',
-    searchPlaceholder: 'Rechercher des shorts...',
+    searchPlaceholder: 'Rechercher sur Didaskoo...',
     searchNoResults: 'Aucun short ne correspond à votre recherche.',
+    searchTabProfiles: 'Profils',
+    searchTabDomains: 'Domaines',
+    searchCoursesEmpty: 'Aucun cours trouvé pour le moment.',
+    searchProfilesEmpty: 'Aucun profil ne correspond à votre recherche.',
+    searchProfilesLoading: 'Recherche de profils...',
+    searchDomainsEmpty: 'Aucun domaine ne correspond à votre recherche.',
     clearSearch: 'Effacer la recherche',
     showPassword: 'Afficher le mot de passe',
     hidePassword: 'Masquer le mot de passe',
@@ -480,6 +492,8 @@ const sidebarBackdrop = document.getElementById('sidebar-backdrop');
 const sidebarCloseBtn = document.getElementById('sidebar-close');
 const profilePanel = document.getElementById('profile-panel');
 const editProfilePanel = document.getElementById('edit-profile-panel');
+const searchPanel = document.getElementById('search-panel');
+const searchResultsEl = document.getElementById('search-results');
 const messagesPanel = document.getElementById('messages-panel');
 const notificationsPanel = document.getElementById('notifications-panel');
 const coursesPanel = document.getElementById('courses-panel');
@@ -573,11 +587,17 @@ let lastFeedRefreshAt = 0;
 let isPasswordRecoveryMode = false;
 let lastRenderedFeedHtml = '';
 let activeFeedTab = 'feed';
+let lastNonSearchTab = 'feed';
+let activeSearchTab = 'shorts';
 let activeProfileSection = 'shorts';
 let currentProfile = null;
 let profileOwnShorts = [];
 let profileOwnCourses = [];
 let searchQuery = '';
+let searchProfilesCache = [];
+let searchProfilesLoading = false;
+let searchProfilesTimer = null;
+let searchProfilesToken = 0;
 
 const todayIsoMax = new Date().toISOString().split('T')[0];
 if (signupDobInput) {
@@ -698,6 +718,9 @@ function applyLanguage(lang, persist = false) {
     profileAvatarEditBtn.title = t('avatarModifyLabel');
   }
   renderUserProfile();
+  if (activeFeedTab === 'search') {
+    renderSearchResults();
+  }
   updatePasswordToggleLabels();
   renderUsernameStatus();
   updatePasswordMismatchUI();
@@ -1392,9 +1415,177 @@ function closeAppSidebar() {
   }
 }
 
+function escapeHtml(text) {
+  return String(text || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function getDomainsFromShorts() {
+  const map = new Map();
+  shorts.forEach((raw) => {
+    const item = getLocalizedShort(raw);
+    const domain = String(item.topic || '')
+      .split('·')[0]
+      .trim();
+    if (!domain) return;
+    map.set(domain, (map.get(domain) || 0) + 1);
+  });
+  return Array.from(map.entries()).map(([name, count]) => ({ name, count }));
+}
+
+async function fetchSearchProfilesWeb(query) {
+  if (!sb) {
+    searchProfilesCache = [];
+    renderSearchResults();
+    return;
+  }
+  const myToken = ++searchProfilesToken;
+  searchProfilesLoading = true;
+  if (activeFeedTab === 'search' && activeSearchTab === 'profiles') {
+    renderSearchResults();
+  }
+  try {
+    const { data, error } = await sb.rpc('search_profiles', { q: query.trim() });
+    if (myToken !== searchProfilesToken) return;
+    searchProfilesCache = !error && Array.isArray(data) ? data : [];
+  } catch {
+    if (myToken !== searchProfilesToken) return;
+    searchProfilesCache = [];
+  } finally {
+    if (myToken === searchProfilesToken) {
+      searchProfilesLoading = false;
+      if (activeFeedTab === 'search' && activeSearchTab === 'profiles') {
+        renderSearchResults();
+      }
+    }
+  }
+}
+
+function setActiveSearchTab(tab) {
+  activeSearchTab = tab;
+  document.querySelectorAll('[data-search-tab]').forEach((btn) => {
+    const isActive = btn.dataset.searchTab === tab;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-selected', String(isActive));
+  });
+  if (tab === 'profiles') {
+    fetchSearchProfilesWeb(searchQuery);
+  }
+  renderSearchResults();
+}
+
+function renderSearchResults() {
+  if (!searchResultsEl) return;
+  const q = searchQuery.trim().toLowerCase();
+
+  if (activeSearchTab === 'shorts') {
+    const items = shorts
+      .map((raw) => getLocalizedShort(raw))
+      .filter((item) => matchesSearchQuery(item, q));
+
+    if (items.length === 0) {
+      searchResultsEl.innerHTML = `<p class="search-empty">${escapeHtml(t('searchNoResults'))}</p>`;
+      return;
+    }
+
+    searchResultsEl.innerHTML = items
+      .map(
+        (item) => `
+          <button
+            type="button"
+            class="profile-short-item"
+            style="background: ${item.bg};"
+            data-search-open-short="${escapeHtml(item.id)}"
+          >
+            <span class="profile-short-meta">
+              <span>${escapeHtml(item.topic)}</span>
+              <span>${escapeHtml(item.kicker)}</span>
+            </span>
+            <span class="profile-short-title">${escapeHtml(item.title)}</span>
+          </button>
+        `
+      )
+      .join('');
+    return;
+  }
+
+  if (activeSearchTab === 'courses') {
+    searchResultsEl.innerHTML = `<p class="search-empty">${escapeHtml(t('searchCoursesEmpty'))}</p>`;
+    return;
+  }
+
+  if (activeSearchTab === 'profiles') {
+    if (searchProfilesLoading) {
+      searchResultsEl.innerHTML = `<p class="search-empty">${escapeHtml(t('searchProfilesLoading'))}</p>`;
+      return;
+    }
+    if (searchProfilesCache.length === 0) {
+      searchResultsEl.innerHTML = `<p class="search-empty">${escapeHtml(t('searchProfilesEmpty'))}</p>`;
+      return;
+    }
+    searchResultsEl.innerHTML = searchProfilesCache
+      .map((p) => {
+        const displayName = p.full_name || p.username || t('profileDefaultName');
+        const initials = computeInitials(p.full_name, p.username, '');
+        const avatarInner = p.avatar_url
+          ? `<img src="${escapeHtml(p.avatar_url)}" alt="" />`
+          : escapeHtml(initials);
+        const handleHtml = p.username
+          ? `<span class="search-profile-handle">@${escapeHtml(p.username)}</span>`
+          : '';
+        return `
+          <div class="search-profile-card">
+            <span class="search-profile-avatar">${avatarInner}</span>
+            <span class="search-profile-info">
+              <span class="search-profile-name">${escapeHtml(displayName)}</span>
+              ${handleHtml}
+            </span>
+          </div>
+        `;
+      })
+      .join('');
+    return;
+  }
+
+  if (activeSearchTab === 'domains') {
+    const domains = getDomainsFromShorts().filter(
+      (d) => !q || d.name.toLowerCase().includes(q)
+    );
+    if (domains.length === 0) {
+      searchResultsEl.innerHTML = `<p class="search-empty">${escapeHtml(t('searchDomainsEmpty'))}</p>`;
+      return;
+    }
+    searchResultsEl.innerHTML = `
+      <div class="search-domain-grid">
+        ${domains
+          .map(
+            (d) => `
+              <button
+                type="button"
+                class="search-domain-card"
+                data-search-domain="${escapeHtml(d.name)}"
+              >
+                <span class="search-domain-name">${escapeHtml(d.name)}</span>
+                <span class="search-domain-count">${d.count} ${escapeHtml(t('profileTabShorts').toLowerCase())}</span>
+              </button>
+            `
+          )
+          .join('')}
+      </div>
+    `;
+  }
+}
+
 function setActiveFeedTab(tab) {
+  if (tab !== 'search' && tab !== 'edit-profile') {
+    lastNonSearchTab = tab;
+  }
   activeFeedTab = tab;
   if (feedEl) feedEl.hidden = tab !== 'feed';
+  if (searchPanel) searchPanel.hidden = tab !== 'search';
   if (profilePanel) profilePanel.hidden = tab !== 'profile';
   if (editProfilePanel) editProfilePanel.hidden = tab !== 'edit-profile';
   if (messagesPanel) messagesPanel.hidden = tab !== 'messages';
@@ -1403,7 +1594,12 @@ function setActiveFeedTab(tab) {
   if (settingsPanel) settingsPanel.hidden = tab !== 'settings';
   if (tab !== 'feed') {
     hideFeedRefreshIndicator();
+  }
+  if (tab !== 'search') {
     closeMobileSearch(false);
+  }
+  if (tab === 'search') {
+    setActiveSearchTab(activeSearchTab);
   }
   if (tab === 'profile') {
     renderUserProfile();
@@ -1423,6 +1619,10 @@ function clearFeedSearch() {
   searchQuery = '';
   if (feedSearchInput) feedSearchInput.value = '';
   if (feedSearchClear) feedSearchClear.hidden = true;
+  if (activeFeedTab === 'search') {
+    if (activeSearchTab === 'profiles') fetchSearchProfilesWeb('');
+    renderSearchResults();
+  }
   renderFeed();
   if (feedEl) feedEl.scrollTop = 0;
 }
@@ -1430,18 +1630,27 @@ function clearFeedSearch() {
 function openMobileSearch() {
   closeAppSidebar();
   if (feedTopbar) feedTopbar.classList.add('search-open');
+  if (activeFeedTab !== 'search') {
+    setActiveFeedTab('search');
+  }
   if (feedSearchInput) {
     feedSearchInput.focus();
   }
 }
 
-function closeMobileSearch(shouldClear = true) {
+function closeMobileSearch(shouldExitSearch = true) {
   if (feedTopbar) feedTopbar.classList.remove('search-open');
   if (feedSearchInput && document.activeElement === feedSearchInput) {
     feedSearchInput.blur();
   }
-  if (shouldClear && searchQuery) {
-    clearFeedSearch();
+  if (shouldExitSearch) {
+    searchQuery = '';
+    if (feedSearchInput) feedSearchInput.value = '';
+    if (feedSearchClear) feedSearchClear.hidden = true;
+    renderFeed();
+    if (activeFeedTab === 'search') {
+      setActiveFeedTab(lastNonSearchTab || 'feed');
+    }
   }
 }
 
@@ -2439,14 +2648,61 @@ if (feedSearchClear) {
 }
 
 if (feedSearchInput) {
+  feedSearchInput.addEventListener('focus', () => {
+    if (!feedView.hidden && activeFeedTab !== 'search') {
+      setActiveFeedTab('search');
+    }
+  });
+
   feedSearchInput.addEventListener('input', () => {
     searchQuery = feedSearchInput.value;
     if (feedSearchClear) feedSearchClear.hidden = searchQuery.length === 0;
-    if (!feedView.hidden && activeFeedTab !== 'feed' && searchQuery.trim().length > 0) {
-      setActiveFeedTab('feed');
+    if (!feedView.hidden && activeFeedTab !== 'search') {
+      setActiveFeedTab('search');
     }
-    renderFeed();
-    if (feedEl) feedEl.scrollTop = 0;
+    if (activeSearchTab === 'profiles') {
+      clearTimeout(searchProfilesTimer);
+      searchProfilesTimer = setTimeout(() => {
+        fetchSearchProfilesWeb(searchQuery);
+      }, 220);
+    }
+    renderSearchResults();
+  });
+}
+
+document.querySelectorAll('[data-search-tab]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    setActiveSearchTab(btn.dataset.searchTab);
+  });
+});
+
+if (searchResultsEl) {
+  searchResultsEl.addEventListener('click', (e) => {
+    const shortCard = e.target.closest('[data-search-open-short]');
+    if (shortCard) {
+      const shortId = shortCard.dataset.searchOpenShort;
+      searchQuery = '';
+      if (feedSearchInput) feedSearchInput.value = '';
+      if (feedSearchClear) feedSearchClear.hidden = true;
+      renderFeed();
+      setActiveFeedTab('feed');
+      const idx = shorts.findIndex((s) => s.id === shortId);
+      if (idx >= 0 && feedEl) {
+        requestAnimationFrame(() => {
+          feedEl.scrollTo({ top: idx * feedEl.clientHeight, behavior: 'auto' });
+        });
+      }
+      return;
+    }
+
+    const domainCard = e.target.closest('[data-search-domain]');
+    if (domainCard) {
+      const domainName = domainCard.dataset.searchDomain;
+      searchQuery = domainName;
+      if (feedSearchInput) feedSearchInput.value = domainName;
+      if (feedSearchClear) feedSearchClear.hidden = false;
+      setActiveSearchTab('shorts');
+    }
   });
 }
 

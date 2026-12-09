@@ -1072,100 +1072,115 @@ function renderFeed() {
         `
         : '';
 
+      const shortHashtag = getShortHashtag(item);
+      const hashtagsRowHtml = shortHashtag
+        ? `
+          <div class="reel-hashtags-row">
+            <button
+              type="button"
+              class="reel-hashtag-pill"
+              data-open-short-hashtag="${escapeHtml(shortHashtag)}"
+            >
+              ${escapeHtml(shortHashtag)}
+            </button>
+          </div>
+        `
+        : '';
+
       return `
         <section class="reel-slide" data-index="${idx}">
           <article class="reel-card" style="background: ${item.bg};" data-id="${item.id}">
-            <div class="reel-top">
-              <span class="topic-badge">${item.topic}</span>
-              <span class="slide-index">${idx + 1} / ${visibleItems.length}</span>
-            </div>
-
-            <div class="reel-body">
-              <span class="reel-play-badge" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="currentColor">
-                  <polygon points="6,4 20,12 6,20" />
-                </svg>
-              </span>
-              <span class="reel-kicker">${item.kicker}</span>
-              <h2 class="reel-title">${item.title}</h2>
-              <p class="reel-lead">${item.lead}</p>
-
-              <ul class="reel-points">
-                ${item.points
-                  .map((p) => `<li><span class="point-dot"></span><span>${p}</span></li>`)
-                  .join('')}
-              </ul>
-
-              <div class="reel-action-box">
-                <span class="reel-action-label">${t('tryToday')}</span>
-                <p class="reel-action-text">${item.action}</p>
-              </div>
-            </div>
-
-            <div class="reel-bottom">
-              <div class="reel-bottom-left">
+            <div class="reel-header">
+              <div class="reel-top">
                 ${authorChipHtml}
-                ${viewCourseHtml}
+                <span class="slide-index">${idx + 1} / ${visibleItems.length}</span>
+              </div>
+              ${hashtagsRowHtml}
+            </div>
+
+            <div class="reel-middle">
+              <div class="reel-body">
+                <span class="reel-play-badge" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="currentColor">
+                    <polygon points="6,4 20,12 6,20" />
+                  </svg>
+                </span>
+                <span class="reel-kicker">${item.kicker}</span>
+                <h2 class="reel-title">${item.title}</h2>
+                <p class="reel-lead">${item.lead}</p>
+
+                <ul class="reel-points">
+                  ${item.points
+                    .map((p) => `<li><span class="point-dot"></span><span>${p}</span></li>`)
+                    .join('')}
+                </ul>
+
+                <div class="reel-action-box">
+                  <span class="reel-action-label">${t('tryToday')}</span>
+                  <p class="reel-action-text">${item.action}</p>
+                </div>
+              </div>
+
+              <div class="reel-side-rail">
+                <div class="rail-item">
+                  <button
+                    type="button"
+                    class="rail-btn like-btn ${isLiked ? 'liked' : ''}"
+                    data-id="${item.id}"
+                    aria-label="Like"
+                  >
+                    <span class="icon">${isLiked ? '♥' : '♡'}</span>
+                  </button>
+                  <span class="rail-count like-count" data-like-count="${item.id}">${formatLikes(count)}</span>
+                </div>
+
+                <div class="rail-item">
+                  <button
+                    type="button"
+                    class="rail-btn repost-btn ${isReposted ? 'reposted' : ''}"
+                    data-id="${item.id}"
+                    aria-label="Repost"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M17 2l4 4-4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                      <path d="M3 11v-1a4 4 0 0 1 4-4h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                      <path d="M7 22l-4-4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                      <path d="M21 13v1a4 4 0 0 1-4 4H3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </button>
+                  <span class="rail-count repost-count" data-repost-count="${item.id}">${formatLikes(repostCount)}</span>
+                </div>
+
+                <div class="rail-item">
+                  <button
+                    type="button"
+                    class="rail-btn share-btn"
+                    data-id="${item.id}"
+                    aria-label="Share"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                      <polyline points="16 6 12 2 8 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                      <line x1="12" y1="2" x2="12" y2="15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                    </svg>
+                  </button>
+                  <span class="rail-count share-count" data-share-count="${item.id}">${formatLikes(shareCount)}</span>
+                </div>
+
+                <div class="rail-item">
+                  <button
+                    type="button"
+                    class="rail-btn save-btn ${isSaved ? 'saved' : ''}"
+                    data-id="${item.id}"
+                    aria-label="${isSaved ? t('saved') : t('save')}"
+                  >
+                    <span class="icon">${isSaved ? '★' : '☆'}</span>
+                  </button>
+                </div>
               </div>
             </div>
 
-            <div class="reel-side-rail">
-              <div class="rail-item">
-                <button
-                  type="button"
-                  class="rail-btn like-btn ${isLiked ? 'liked' : ''}"
-                  data-id="${item.id}"
-                  aria-label="Like"
-                >
-                  <span class="icon">${isLiked ? '♥' : '♡'}</span>
-                </button>
-                <span class="rail-count like-count" data-like-count="${item.id}">${formatLikes(count)}</span>
-              </div>
-
-              <div class="rail-item">
-                <button
-                  type="button"
-                  class="rail-btn repost-btn ${isReposted ? 'reposted' : ''}"
-                  data-id="${item.id}"
-                  aria-label="Repost"
-                >
-                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M17 2l4 4-4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                    <path d="M3 11v-1a4 4 0 0 1 4-4h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                    <path d="M7 22l-4-4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                    <path d="M21 13v1a4 4 0 0 1-4 4H3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                  </svg>
-                </button>
-                <span class="rail-count repost-count" data-repost-count="${item.id}">${formatLikes(repostCount)}</span>
-              </div>
-
-              <div class="rail-item">
-                <button
-                  type="button"
-                  class="rail-btn share-btn"
-                  data-id="${item.id}"
-                  aria-label="Share"
-                >
-                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                    <polyline points="16 6 12 2 8 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                    <line x1="12" y1="2" x2="12" y2="15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                  </svg>
-                </button>
-                <span class="rail-count share-count" data-share-count="${item.id}">${formatLikes(shareCount)}</span>
-              </div>
-
-              <div class="rail-item">
-                <button
-                  type="button"
-                  class="rail-btn save-btn ${isSaved ? 'saved' : ''}"
-                  data-id="${item.id}"
-                  aria-label="${isSaved ? t('saved') : t('save')}"
-                >
-                  <span class="icon">${isSaved ? '★' : '☆'}</span>
-                </button>
-              </div>
-            </div>
+            ${viewCourseHtml}
           </article>
         </section>
       `;
@@ -4067,6 +4082,11 @@ feedEl.addEventListener('click', (e) => {
   const courseBtn = e.target.closest('[data-open-short-course]');
   if (courseBtn) {
     openCourseDetail(courseBtn.dataset.openShortCourse || '');
+    return;
+  }
+  const hashtagBtn = e.target.closest('[data-open-short-hashtag]');
+  if (hashtagBtn) {
+    applyHashtagFilter(hashtagBtn.dataset.openShortHashtag || '');
     return;
   }
   const likeBtn = e.target.closest('.like-btn');

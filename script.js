@@ -23,6 +23,7 @@ const I18N = {
     copyright: '© 2026 Didaskoo. All rights reserved.',
     signOut: 'Sign out',
     openApp: 'Open app',
+    navFeed: 'Feed',
     navProfile: 'Profile',
     navMessages: 'Messages',
     navNotifications: 'Notifications',
@@ -120,6 +121,7 @@ const I18N = {
     copyright: '© 2026 Didaskoo. Tous droits réservés.',
     signOut: 'Déconnexion',
     openApp: 'Ouvrir l’app',
+    navFeed: 'Fil',
     navProfile: 'Profil',
     navMessages: 'Messages',
     navNotifications: 'Notifications',
@@ -594,13 +596,15 @@ function applyLanguage(lang, persist = false) {
   document.querySelectorAll('[data-feed-tab]').forEach((btn) => {
     const tab = btn.dataset.feedTab;
     const key =
-      tab === 'profile'
-        ? 'navProfile'
-        : tab === 'messages'
-          ? 'navMessages'
-          : tab === 'notifications'
-            ? 'navNotifications'
-            : 'navCourses';
+      tab === 'feed'
+        ? 'navFeed'
+        : tab === 'profile'
+          ? 'navProfile'
+          : tab === 'messages'
+            ? 'navMessages'
+            : tab === 'notifications'
+              ? 'navNotifications'
+              : 'navCourses';
     const label = t(key);
     btn.setAttribute('aria-label', label);
     btn.title = label;
@@ -1811,7 +1815,13 @@ if (sidebarCloseBtn) {
 
 document.querySelectorAll('[data-feed-tab]').forEach((btn) => {
   btn.addEventListener('click', () => {
-    setActiveFeedTab(btn.dataset.feedTab);
+    const tab = btn.dataset.feedTab;
+    if (tab === 'feed' && activeFeedTab === 'feed') {
+      closeAppSidebar();
+      refreshFeed(true);
+      return;
+    }
+    setActiveFeedTab(tab);
   });
 });
 

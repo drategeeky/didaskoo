@@ -295,6 +295,26 @@
         <nav class="sidebar-nav" aria-label="Sections">
           <button
             type="button"
+            class="sidebar-btn active"
+            data-feed-tab="feed"
+            aria-label="Feed"
+            title="Feed"
+            aria-current="page"
+          >
+            <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span class="sidebar-label" data-i18n="navFeed">Feed</span>
+          </button>
+
+          <button
+            type="button"
             class="sidebar-btn"
             data-feed-tab="profile"
             aria-label="Profile"
@@ -1006,6 +1026,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../supabase-config.js"></script>
-    <script src="../script.js?v=7"></script>
+    <script src="../script.js?v=8"></script>
   </body>
 </html>

@@ -44,9 +44,11 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+html.feed-page,
 body.feed-page {
   height: 100%;
   overflow: hidden;
+  overscroll-behavior-y: none;
 }
 
 /* ================= TOP BANNER (index.html) ================= */
@@ -1098,8 +1100,9 @@ body.landing-page {
   bottom: 0;
   overflow-y: scroll;
   overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   scroll-snap-type: y mandatory;
-  scroll-behavior: smooth;
   scrollbar-width: none;
 }
 

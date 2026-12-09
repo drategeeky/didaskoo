@@ -447,6 +447,7 @@ let savedIds = new Set();
 let isRefreshingFeed = false;
 let lastFeedRefreshAt = 0;
 let isPasswordRecoveryMode = false;
+let lastRenderedFeedHtml = '';
 
 if (signupDobInput) {
   signupDobInput.max = new Date().toISOString().split('T')[0];
@@ -622,11 +623,12 @@ function showView(view, push = true) {
   landingView.hidden = isFeed || isSignup;
   feedView.hidden = !isFeed;
   if (signupView) signupView.hidden = !isSignup;
+  document.documentElement.classList.toggle('feed-page', isFeed);
   document.body.className = isFeed ? 'feed-page' : 'landing-page';
   document.title = isFeed ? t('titleFeed') : t('titleHome');
 
   if (isFeed) {
-    feedEl.scrollTo({ top: 0, behavior: 'auto' });
+    feedEl.scrollTop = 0;
   } else {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
@@ -646,7 +648,7 @@ function getLocalizedShort(item) {
 }
 
 function renderFeed() {
-  feedEl.innerHTML = shorts
+  const html = shorts
     .map((rawItem, idx) => {
       const item = getLocalizedShort(rawItem);
       const isLiked = likedIds.has(item.id);
@@ -697,55 +699,76 @@ function renderFeed() {
       `;
     })
     .join('');
+
+  if (html === lastRenderedFeedHtml && feedEl.children.length > 0) {
+    return;
+  }
+
+  const prevScrollTop = Math.max(0, feedEl.scrollTop);
+  feedEl.style.scrollSnapType = 'none';
+  feedEl.innerHTML = html;
+  lastRenderedFeedHtml = html;
+  feedEl.scrollTop = prevScrollTop;
+  requestAnimationFrame(() => {
+    feedEl.style.scrollSnapType = '';
+  });
 }
 
-async function loadShortsFromSupabase() {
+async function loadShortsFromSupabase(shouldRender = true) {
   if (!sb) return;
-  const { data, error } = await sb
-    .from('reels')
-    .select('id, topic, kicker, title, lead, points, action, likes_count, gradient')
-    .order('sort_order', { ascending: true });
+  try {
+    const { data, error } = await sb
+      .from('reels')
+      .select('id, topic, kicker, title, lead, points, action, likes_count, gradient')
+      .order('sort_order', { ascending: true });
 
-  if (!error && Array.isArray(data) && data.length > 0) {
-    shorts = data.map((row) => {
-      const grad =
-        Array.isArray(row.gradient) && row.gradient.length >= 3
-          ? `linear-gradient(160deg, ${row.gradient[0]} 0%, ${row.gradient[1]} 52%, ${row.gradient[2]} 100%)`
-          : 'linear-gradient(160deg, #0E1842 0%, #24267A 52%, #5A1E7E 100%)';
-      return {
-        id: row.id,
-        topic: row.topic,
-        kicker: row.kicker,
-        title: row.title,
-        lead: row.lead,
-        points: Array.isArray(row.points) ? row.points : [],
-        action: row.action,
-        likes: typeof row.likes_count === 'number' ? row.likes_count : 0,
-        bg: grad,
-      };
-    });
-    renderFeed();
+    if (!error && Array.isArray(data) && data.length > 0) {
+      shorts = data.map((row) => {
+        const grad =
+          Array.isArray(row.gradient) && row.gradient.length >= 3
+            ? `linear-gradient(160deg, ${row.gradient[0]} 0%, ${row.gradient[1]} 52%, ${row.gradient[2]} 100%)`
+            : 'linear-gradient(160deg, #0E1842 0%, #24267A 52%, #5A1E7E 100%)';
+        return {
+          id: row.id,
+          topic: row.topic,
+          kicker: row.kicker,
+          title: row.title,
+          lead: row.lead,
+          points: Array.isArray(row.points) ? row.points : [],
+          action: row.action,
+          likes: typeof row.likes_count === 'number' ? row.likes_count : 0,
+          bg: grad,
+        };
+      });
+      if (shouldRender) renderFeed();
+    }
+  } catch {
+    // keep existing shorts on transient network error
   }
 }
 
-async function loadUserInteractions(userId) {
+async function loadUserInteractions(userId, shouldRender = true) {
   if (!sb || !userId) {
     likedIds = new Set();
     initialLikedIds = new Set();
     savedIds = new Set();
-    renderFeed();
+    if (shouldRender) renderFeed();
     return;
   }
 
-  const [likesRes, savesRes] = await Promise.all([
-    sb.from('reel_likes').select('reel_id').eq('user_id', userId),
-    sb.from('reel_saves').select('reel_id').eq('user_id', userId),
-  ]);
+  try {
+    const [likesRes, savesRes] = await Promise.all([
+      sb.from('reel_likes').select('reel_id').eq('user_id', userId),
+      sb.from('reel_saves').select('reel_id').eq('user_id', userId),
+    ]);
 
-  likedIds = new Set((likesRes.data || []).map((r) => r.reel_id));
-  initialLikedIds = new Set(likedIds);
-  savedIds = new Set((savesRes.data || []).map((r) => r.reel_id));
-  renderFeed();
+    likedIds = new Set((likesRes.data || []).map((r) => r.reel_id));
+    initialLikedIds = new Set(likedIds);
+    savedIds = new Set((savesRes.data || []).map((r) => r.reel_id));
+    if (shouldRender) renderFeed();
+  } catch {
+    // keep existing interactions on transient network error
+  }
 }
 
 function setPasswordVisibility(input, toggleBtn, visible) {
@@ -1049,7 +1072,9 @@ if (sb) {
   sb.auth.onAuthStateChange((event, session) => {
     const user = session ? session.user : null;
     updateUserUI(user);
-    loadUserInteractions(user ? user.id : null);
+    setTimeout(() => {
+      loadUserInteractions(user ? user.id : null);
+    }, 0);
     if (event === 'PASSWORD_RECOVERY') {
       isPasswordRecoveryMode = true;
       showView('landing', false);
@@ -1540,23 +1565,38 @@ function hideFeedRefreshIndicator() {
   feedRefreshIndicator.hidden = true;
 }
 
-async function refreshFeed() {
+function withTimeout(promise, ms) {
+  return Promise.race([
+    promise,
+    new Promise((resolve) => setTimeout(resolve, ms)),
+  ]);
+}
+
+async function refreshFeed(scrollToTop = false) {
   if (isRefreshingFeed) return;
   isRefreshingFeed = true;
   lastFeedRefreshAt = Date.now();
   showFeedRefreshIndicator('refreshing', true);
-  feedEl.scrollTo({ top: 0, behavior: 'smooth' });
+
+  if (scrollToTop && feedEl.scrollTop > 1) {
+    feedEl.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 
   const minDelay = new Promise((resolve) => setTimeout(resolve, 420));
   try {
-    await Promise.all([
-      loadShortsFromSupabase(),
-      currentUser ? loadUserInteractions(currentUser.id) : Promise.resolve(),
-      minDelay,
-    ]);
+    await withTimeout(
+      Promise.all([
+        loadShortsFromSupabase(false),
+        currentUser ? loadUserInteractions(currentUser.id, false) : Promise.resolve(),
+        minDelay,
+      ]),
+      6000
+    );
     renderFeed();
   } finally {
     isRefreshingFeed = false;
+    isPullTracking = false;
+    pullDistance = 0;
     hideFeedRefreshIndicator();
   }
 }
@@ -1602,20 +1642,28 @@ feedEl.addEventListener(
   { passive: true }
 );
 
+function handlePullCancel() {
+  isPullTracking = false;
+  pullDistance = 0;
+  if (!isRefreshingFeed) {
+    hideFeedRefreshIndicator();
+  }
+}
+
 function handlePullEnd() {
   if (!isPullTracking) return;
   const shouldRefresh = pullDistance >= 64;
   isPullTracking = false;
   pullDistance = 0;
   if (shouldRefresh) {
-    refreshFeed();
+    refreshFeed(false);
   } else if (!isRefreshingFeed) {
     hideFeedRefreshIndicator();
   }
 }
 
 feedEl.addEventListener('touchend', handlePullEnd, { passive: true });
-feedEl.addEventListener('touchcancel', handlePullEnd, { passive: true });
+feedEl.addEventListener('touchcancel', handlePullCancel, { passive: true });
 
 let wheelUpAccum = 0;
 let wheelResetTimer = null;
@@ -1646,7 +1694,7 @@ feedEl.addEventListener(
 document.querySelectorAll('[data-logo-action="feed"]').forEach((btn) => {
   btn.addEventListener('click', () => {
     if (!feedView.hidden) {
-      refreshFeed();
+      refreshFeed(true);
     } else if (currentUser) {
       showView('feed', true);
     } else {

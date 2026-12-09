@@ -58,7 +58,7 @@ const I18N = {
     notificationsPlaceholder:
       'You’re all caught up. Updates on new shorts, courses, and replies will appear here.',
     coursesPlaceholder:
-      'Structured bite-sized courses on habits, focus, learning, and communication are on the way.',
+      'You haven’t subscribed to any courses yet. Courses you subscribe to will appear here.',
     searchPlaceholder: 'Search Didaskoo...',
     searchTabProfiles: 'Profiles',
     searchTabHashtags: 'Hashtags',
@@ -181,7 +181,7 @@ const I18N = {
     notificationsPlaceholder:
       'Vous êtes à jour. Les alertes de nouveaux shorts, cours et réponses apparaîtront ici.',
     coursesPlaceholder:
-      'Des mini-cours structurés sur les habitudes, la concentration, l’apprentissage et la communication arrivent bientôt.',
+      'Vous n’êtes abonné à aucun cours pour le moment. Les cours auxquels vous vous abonnez apparaîtront ici.',
     searchPlaceholder: 'Rechercher sur Didaskoo...',
     searchTabProfiles: 'Profils',
     searchTabHashtags: 'Hashtags',
@@ -1404,7 +1404,25 @@ function getHashtagsFromShorts() {
   return Array.from(map.entries()).map(([name, count]) => ({ name, count }));
 }
 
+function hasSearchInput(query) {
+  return (
+    String(query || '').replace(
+      /[^a-zA-Z0-9\u00C0-\u024F\u0600-\u06FF\u0400-\u04FF\u4E00-\u9FFF]/g,
+      ''
+    ).length > 0
+  );
+}
+
 async function fetchSearchProfilesWeb(query) {
+  if (!hasSearchInput(query)) {
+    searchProfilesToken++;
+    searchProfilesCache = [];
+    searchProfilesLoading = false;
+    if (activeFeedTab === 'search' && activeSearchTab === 'profiles') {
+      renderSearchResults();
+    }
+    return;
+  }
   if (!sb) {
     searchProfilesCache = [];
     renderSearchResults();
@@ -1440,13 +1458,23 @@ function setActiveSearchTab(tab) {
     btn.setAttribute('aria-selected', String(isActive));
   });
   if (tab === 'profiles') {
-    fetchSearchProfilesWeb(searchQuery);
+    if (hasSearchInput(searchQuery)) {
+      fetchSearchProfilesWeb(searchQuery);
+    } else {
+      searchProfilesToken++;
+      searchProfilesCache = [];
+      searchProfilesLoading = false;
+    }
   }
   renderSearchResults();
 }
 
 function renderSearchResults() {
   if (!searchResultsEl) return;
+  if (!hasSearchInput(searchQuery)) {
+    searchResultsEl.innerHTML = '';
+    return;
+  }
   const q = searchQuery.trim().toLowerCase().replace(/^#/, '');
 
   if (activeSearchTab === 'courses') {
@@ -1550,10 +1578,13 @@ function setActiveFeedTab(tab) {
 
 function clearFeedSearch() {
   searchQuery = '';
+  clearTimeout(searchProfilesTimer);
+  searchProfilesToken++;
+  searchProfilesCache = [];
+  searchProfilesLoading = false;
   if (feedSearchInput) feedSearchInput.value = '';
   if (feedSearchClear) feedSearchClear.hidden = true;
   if (activeFeedTab === 'search') {
-    if (activeSearchTab === 'profiles') fetchSearchProfilesWeb('');
     renderSearchResults();
   }
   renderFeed();
@@ -2595,9 +2626,15 @@ if (feedSearchInput) {
     }
     if (activeSearchTab === 'profiles') {
       clearTimeout(searchProfilesTimer);
-      searchProfilesTimer = setTimeout(() => {
-        fetchSearchProfilesWeb(searchQuery);
-      }, 220);
+      if (!hasSearchInput(searchQuery)) {
+        searchProfilesToken++;
+        searchProfilesCache = [];
+        searchProfilesLoading = false;
+      } else {
+        searchProfilesTimer = setTimeout(() => {
+          fetchSearchProfilesWeb(searchQuery);
+        }, 220);
+      }
     }
     renderSearchResults();
   });

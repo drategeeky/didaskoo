@@ -11,7 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css?v=16" />
+    <link rel="stylesheet" href="style.css?v=17" />
   </head>
   <body class="landing-page">
     <!-- LANDING VIEW -->
@@ -787,25 +787,31 @@
         </div>
       </section>
 
-      <!-- COURSES PANEL -->
+      <!-- COURSES PANEL (subscribed courses) -->
       <section id="courses-panel" class="app-panel" aria-label="Courses" hidden>
         <div class="panel-card placeholder-card">
+          <div class="placeholder-icon-wrap" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path
+                d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </div>
           <h1 class="panel-title" data-i18n="navCourses">Courses</h1>
           <p class="panel-text" data-i18n="coursesPlaceholder">
-            Structured bite-sized courses on habits, focus, learning, and communication are on the way.
+            You haven’t subscribed to any courses yet. Courses you subscribe to will appear here.
           </p>
-          <div class="create-square-wrap">
-            <button
-              type="button"
-              id="courses-add-course-btn"
-              class="create-square-btn"
-              data-create-action="course"
-            >
-              <span class="create-square-plus" aria-hidden="true">+</span>
-              <span class="create-square-label" data-i18n="addCourse">Add course</span>
-            </button>
-            <p id="courses-add-course-feedback" class="create-feedback" hidden></p>
-          </div>
         </div>
       </section>
       <!-- NOTIFICATIONS PANEL -->
@@ -1372,6 +1378,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js"></script>
-    <script src="script.js?v=16"></script>
+    <script src="script.js?v=17"></script>
   </body>
 </html>

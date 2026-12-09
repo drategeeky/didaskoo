@@ -11,7 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="../style.css?v=17" />
+    <link rel="stylesheet" href="../style.css?v=18" />
   </head>
   <body class="landing-page">
     <!-- LANDING VIEW -->
@@ -222,9 +222,10 @@
               type="search"
               id="feed-search-input"
               class="feed-search-input"
-              placeholder="Search shorts..."
+              placeholder="Search Didaskoo..."
               autocomplete="off"
-              aria-label="Search shorts"
+              enterkeyhint="search"
+              aria-label="Search Didaskoo"
             />
             <button
               type="button"
@@ -472,7 +473,7 @@
       <!-- SEARCH PANEL (3 tabs: Courses, Profiles, Hashtags) -->
       <section id="search-panel" class="app-panel app-panel-top" aria-label="Search results" hidden>
         <div class="search-content">
-          <div class="search-tabs" role="tablist">
+          <div id="search-tabs" class="search-tabs" role="tablist" hidden>
             <button
               type="button"
               class="search-tab active"
@@ -1378,6 +1379,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../supabase-config.js"></script>
-    <script src="../script.js?v=17"></script>
+    <script src="../script.js?v=18"></script>
   </body>
 </html>

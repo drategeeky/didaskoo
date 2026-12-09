@@ -48,8 +48,10 @@ const I18N = {
     authSwitchToSignin: 'Already have an account? Sign in',
     authSwitchToSignup: 'New to Didaskoo? Create account',
     emailPlaceholder: 'Email',
+    emailOrUsernamePlaceholder: 'Email or username',
     passwordPlaceholder: 'Password (min. 6 characters)',
     invalidEmail: 'Please enter a valid email address.',
+    invalidLogin: 'Invalid email/username or password.',
     nameRequired: 'Please enter your name.',
     dobInvalid: 'Please enter a valid date of birth.',
     passwordTooShort: 'Password must be at least 6 characters.',
@@ -105,8 +107,10 @@ const I18N = {
     authSwitchToSignin: 'Déjà un compte ? Se connecter',
     authSwitchToSignup: 'Nouveau sur Didaskoo ? Créer un compte',
     emailPlaceholder: 'E-mail',
+    emailOrUsernamePlaceholder: 'E-mail ou nom d’utilisateur',
     passwordPlaceholder: 'Mot de passe (6 caractères min.)',
     invalidEmail: 'Veuillez entrer une adresse e-mail valide.',
+    invalidLogin: 'E-mail/nom d’utilisateur ou mot de passe incorrect.',
     nameRequired: 'Veuillez entrer votre nom.',
     dobInvalid: 'Veuillez entrer une date de naissance valide.',
     passwordTooShort: 'Le mot de passe doit contenir au moins 6 caractères.',
@@ -686,6 +690,9 @@ function setAuthModalMode(mode) {
   authTitle.textContent = isSignup ? t('authTitleSignup') : t('authTitleSignin');
   authSubmit.textContent = isSignup ? t('createAccount') : t('signIn');
   authSwitch.textContent = isSignup ? t('authSwitchToSignin') : t('authSwitchToSignup');
+  authEmail.type = isSignup ? 'email' : 'text';
+  authEmail.autocomplete = isSignup ? 'email' : 'username';
+  authEmail.placeholder = isSignup ? t('emailPlaceholder') : t('emailOrUsernamePlaceholder');
   authPassword.hidden = isSignup;
   authPassword.required = !isSignup;
   if (isSignup) {
@@ -950,16 +957,28 @@ oauthButtons.forEach((btn) => {
   });
 });
 
+async function resolveEmailForSignInWeb(identifier) {
+  const trimmed = identifier.trim();
+  if (!trimmed) return { email: null };
+  if (trimmed.includes('@')) return { email: trimmed };
+  if (!sb) return { email: null, error: 'CONFIG_MISSING' };
+  const { data, error } = await sb.rpc('resolve_login_email', {
+    identifier: trimmed,
+  });
+  if (error) return { email: null, error: error.message };
+  return { email: typeof data === 'string' && data.length > 0 ? data : null };
+}
+
 authForm.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const email = authEmail.value.trim();
+  const identifier = authEmail.value.trim();
 
   if (authMode === 'signup') {
-    if (!EMAIL_REGEX.test(email)) {
+    if (!EMAIL_REGEX.test(identifier)) {
       showAuthMsg(t('invalidEmail'));
       return;
     }
-    openCompleteSignupPage(email);
+    openCompleteSignupPage(identifier);
     return;
   }
 
@@ -973,7 +992,16 @@ authForm.addEventListener('submit', async (e) => {
   authMessage.hidden = true;
 
   try {
-    const { error } = await sb.auth.signInWithPassword({ email, password });
+    const resolved = await resolveEmailForSignInWeb(identifier);
+    if (!resolved.email) {
+      showAuthMsg(t('invalidLogin'));
+      return;
+    }
+
+    const { error } = await sb.auth.signInWithPassword({
+      email: resolved.email,
+      password,
+    });
     if (error) {
       showAuthMsg(error.message);
     } else {

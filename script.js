@@ -28,6 +28,16 @@ const I18N = {
     navMessages: 'Messages',
     navNotifications: 'Notifications',
     navCourses: 'Courses',
+    navSettings: 'Settings',
+    settingsLanguage: 'Language',
+    modifyProfile: 'Modify profile',
+    saveChanges: 'Save changes',
+    cancel: 'Cancel',
+    profileUpdated: 'Profile updated!',
+    profileTabShorts: 'Shorts',
+    profileShortsEmpty: 'Shorts you like or save will appear here.',
+    profileCoursesEmpty: 'No courses started yet. Bite-sized courses are coming soon.',
+    exploreShorts: 'Explore Shorts',
     comingSoon: 'Coming soon',
     backToFeed: 'Back to Shorts',
     profileLikes: 'Liked',
@@ -126,6 +136,16 @@ const I18N = {
     navMessages: 'Messages',
     navNotifications: 'Notifications',
     navCourses: 'Cours',
+    navSettings: 'Paramètres',
+    settingsLanguage: 'Langue',
+    modifyProfile: 'Modifier le profil',
+    saveChanges: 'Enregistrer',
+    cancel: 'Annuler',
+    profileUpdated: 'Profil mis à jour !',
+    profileTabShorts: 'Shorts',
+    profileShortsEmpty: 'Les shorts que vous aimez ou enregistrez apparaîtront ici.',
+    profileCoursesEmpty: 'Aucun cours commencé pour le moment. Les mini-cours arrivent bientôt.',
+    exploreShorts: 'Découvrir les Shorts',
     comingSoon: 'Bientôt disponible',
     backToFeed: 'Retour aux Shorts',
     profileLikes: 'J’aime',
@@ -442,12 +462,24 @@ const profilePanel = document.getElementById('profile-panel');
 const messagesPanel = document.getElementById('messages-panel');
 const notificationsPanel = document.getElementById('notifications-panel');
 const coursesPanel = document.getElementById('courses-panel');
+const settingsPanel = document.getElementById('settings-panel');
 const profileNameEl = document.getElementById('profile-name');
 const profileUsernameEl = document.getElementById('profile-username');
 const profileEmailEl = document.getElementById('profile-email');
 const profileDobEl = document.getElementById('profile-dob');
 const profileLikesCountEl = document.getElementById('profile-likes-count');
 const profileSavesCountEl = document.getElementById('profile-saves-count');
+const profileEditBtn = document.getElementById('profile-edit-btn');
+const profileEditForm = document.getElementById('profile-edit-form');
+const editProfileUsernameInput = document.getElementById('edit-profile-username');
+const editProfileNameInput = document.getElementById('edit-profile-name');
+const editProfileDobInput = document.getElementById('edit-profile-dob');
+const profileEditMessage = document.getElementById('profile-edit-message');
+const profileEditCancelBtn = document.getElementById('profile-edit-cancel');
+const profileEditSaveBtn = document.getElementById('profile-edit-save');
+const profileShortsSection = document.getElementById('profile-shorts-section');
+const profileCoursesSection = document.getElementById('profile-courses-section');
+const profileShortsList = document.getElementById('profile-shorts-list');
 const signoutBtn = document.getElementById('signout-btn');
 const openAppBtn = document.getElementById('open-app-btn');
 const menuToggle = document.getElementById('menu-toggle');
@@ -506,11 +538,16 @@ let lastFeedRefreshAt = 0;
 let isPasswordRecoveryMode = false;
 let lastRenderedFeedHtml = '';
 let activeFeedTab = 'feed';
+let activeProfileSection = 'shorts';
 let currentProfile = null;
 let searchQuery = '';
 
+const todayIsoMax = new Date().toISOString().split('T')[0];
 if (signupDobInput) {
-  signupDobInput.max = new Date().toISOString().split('T')[0];
+  signupDobInput.max = todayIsoMax;
+}
+if (editProfileDobInput) {
+  editProfileDobInput.max = todayIsoMax;
 }
 
 function t(key) {
@@ -604,7 +641,9 @@ function applyLanguage(lang, persist = false) {
             ? 'navMessages'
             : tab === 'notifications'
               ? 'navNotifications'
-              : 'navCourses';
+              : tab === 'settings'
+                ? 'navSettings'
+                : 'navCourses';
     const label = t(key);
     btn.setAttribute('aria-label', label);
     btn.title = label;
@@ -1126,6 +1165,91 @@ function computeInitials(fullName, username, email) {
 function updateProfileStatsUI() {
   if (profileLikesCountEl) profileLikesCountEl.textContent = String(likedIds.size);
   if (profileSavesCountEl) profileSavesCountEl.textContent = String(savedIds.size);
+  renderProfileShorts();
+}
+
+function renderProfileShorts() {
+  if (!profileShortsList) return;
+  const userShorts = shorts
+    .map((raw) => getLocalizedShort(raw))
+    .filter((item) => likedIds.has(item.id) || savedIds.has(item.id));
+
+  if (userShorts.length === 0) {
+    profileShortsList.innerHTML = `
+      <div class="profile-section-empty">
+        <p class="profile-section-empty-text">${t('profileShortsEmpty')}</p>
+        <button type="button" class="btn btn-primary panel-cta" data-explore-shorts>
+          ${t('exploreShorts')}
+        </button>
+      </div>
+    `;
+    return;
+  }
+
+  profileShortsList.innerHTML = userShorts
+    .map((item) => {
+      const badges = [
+        likedIds.has(item.id) ? '♥' : '',
+        savedIds.has(item.id) ? '★' : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+      return `
+        <button
+          type="button"
+          class="profile-short-item"
+          style="background: ${item.bg};"
+          data-open-short="${item.id}"
+        >
+          <span class="profile-short-meta">
+            <span>${item.topic}</span>
+            <span>${badges}</span>
+          </span>
+          <span class="profile-short-title">${item.title}</span>
+        </button>
+      `;
+    })
+    .join('');
+}
+
+function setActiveProfileSection(section) {
+  activeProfileSection = section === 'courses' ? 'courses' : 'shorts';
+  if (profileShortsSection) profileShortsSection.hidden = activeProfileSection !== 'shorts';
+  if (profileCoursesSection) profileCoursesSection.hidden = activeProfileSection !== 'courses';
+  document.querySelectorAll('[data-profile-section]').forEach((btn) => {
+    const isActive = btn.dataset.profileSection === activeProfileSection;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-selected', String(isActive));
+  });
+}
+
+function showProfileEditMsg(text, isInfo = false) {
+  if (!profileEditMessage) return;
+  profileEditMessage.textContent = text;
+  profileEditMessage.className = isInfo ? 'auth-message info' : 'auth-message';
+  profileEditMessage.hidden = false;
+}
+
+function openProfileEditor() {
+  const meta = (currentUser && currentUser.user_metadata) || {};
+  const username = (currentProfile && currentProfile.username) || meta.username || '';
+  const fullName =
+    (currentProfile && currentProfile.full_name) || meta.full_name || meta.name || '';
+  const dob = (currentProfile && currentProfile.date_of_birth) || meta.date_of_birth || '';
+
+  if (editProfileUsernameInput) editProfileUsernameInput.value = username;
+  if (editProfileNameInput) editProfileNameInput.value = fullName;
+  if (editProfileDobInput) editProfileDobInput.value = dob;
+  if (profileEditMessage) profileEditMessage.hidden = true;
+  if (profileEditBtn) profileEditBtn.hidden = true;
+  if (profileEditForm) profileEditForm.hidden = false;
+  if (editProfileNameInput) editProfileNameInput.focus();
+}
+
+function closeProfileEditor() {
+  if (profileEditForm) profileEditForm.hidden = true;
+  if (profileEditBtn) profileEditBtn.hidden = false;
+  if (profileEditMessage) profileEditMessage.hidden = true;
 }
 
 function renderUserProfile() {
@@ -1228,12 +1352,17 @@ function setActiveFeedTab(tab) {
   if (messagesPanel) messagesPanel.hidden = tab !== 'messages';
   if (notificationsPanel) notificationsPanel.hidden = tab !== 'notifications';
   if (coursesPanel) coursesPanel.hidden = tab !== 'courses';
+  if (settingsPanel) settingsPanel.hidden = tab !== 'settings';
   if (tab !== 'feed') {
     hideFeedRefreshIndicator();
     closeMobileSearch(false);
   }
+  if (tab !== 'profile') {
+    closeProfileEditor();
+  }
   if (tab === 'profile') {
     renderUserProfile();
+    setActiveProfileSection(activeProfileSection);
   }
   document.querySelectorAll('[data-feed-tab]').forEach((btn) => {
     const isActive = btn.dataset.feedTab === tab;
@@ -1783,14 +1912,145 @@ if (signupDetailsForm) {
   });
 }
 
+async function performSignOut() {
+  closeAppSidebar();
+  closeProfileEditor();
+  activeFeedTab = 'feed';
+  currentProfile = null;
+  if (sb) await sb.auth.signOut();
+  updateUserUI(null);
+  showView('landing', true);
+}
+
 if (signoutBtn) {
-  signoutBtn.addEventListener('click', async () => {
-    closeAppSidebar();
-    activeFeedTab = 'feed';
-    currentProfile = null;
-    if (sb) await sb.auth.signOut();
-    updateUserUI(null);
-    showView('landing', true);
+  signoutBtn.addEventListener('click', performSignOut);
+}
+
+document.querySelectorAll('[data-settings-signout]').forEach((btn) => {
+  btn.addEventListener('click', performSignOut);
+});
+
+document.querySelectorAll('[data-open-edit-profile]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    setActiveFeedTab('profile');
+    openProfileEditor();
+  });
+});
+
+if (profileEditBtn) {
+  profileEditBtn.addEventListener('click', openProfileEditor);
+}
+
+if (profileEditCancelBtn) {
+  profileEditCancelBtn.addEventListener('click', closeProfileEditor);
+}
+
+if (profileEditForm) {
+  profileEditForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!sb || !currentUser) return;
+    if (profileEditMessage) profileEditMessage.hidden = true;
+
+    const username = editProfileUsernameInput ? editProfileUsernameInput.value.trim() : '';
+    const fullName = editProfileNameInput ? editProfileNameInput.value.trim() : '';
+    const dob = editProfileDobInput ? editProfileDobInput.value.trim() : '';
+
+    if (username && !USERNAME_REGEX.test(username)) {
+      showProfileEditMsg(t('usernameInvalid'));
+      return;
+    }
+    if (!fullName) {
+      showProfileEditMsg(t('nameRequired'));
+      return;
+    }
+    const todayIso = new Date().toISOString().split('T')[0];
+    if (dob && (!/^\d{4}-\d{2}-\d{2}$/.test(dob) || dob < '1900-01-01' || dob > todayIso)) {
+      showProfileEditMsg(t('dobInvalid'));
+      return;
+    }
+
+    if (profileEditSaveBtn) profileEditSaveBtn.disabled = true;
+    try {
+      const prevUsername =
+        (currentProfile && currentProfile.username) ||
+        (currentUser.user_metadata && currentUser.user_metadata.username) ||
+        '';
+
+      if (username && username.toLowerCase() !== prevUsername.toLowerCase()) {
+        const check = await checkUsernameAvailabilityWeb(username);
+        if (check.available === false) {
+          showProfileEditMsg(t('usernameTaken'));
+          return;
+        }
+      }
+
+      const payload = {
+        id: currentUser.id,
+        email: currentUser.email || null,
+        username: username || null,
+        full_name: fullName,
+        date_of_birth: dob || null,
+      };
+
+      const { error: dbErr } = await sb
+        .from('profiles')
+        .upsert(payload, { onConflict: 'id' });
+      if (dbErr) {
+        const msg = dbErr.message || '';
+        showProfileEditMsg(
+          msg.toLowerCase().includes('unique') || msg.toLowerCase().includes('username')
+            ? t('usernameTaken')
+            : msg
+        );
+        return;
+      }
+
+      const { data: authData } = await sb.auth.updateUser({
+        data: {
+          username: username || null,
+          full_name: fullName,
+          date_of_birth: dob || null,
+        },
+      });
+      if (authData && authData.user) {
+        currentUser = authData.user;
+      }
+
+      currentProfile = payload;
+      renderUserProfile();
+      showProfileEditMsg(t('profileUpdated'), true);
+      setTimeout(() => {
+        closeProfileEditor();
+      }, 650);
+    } finally {
+      if (profileEditSaveBtn) profileEditSaveBtn.disabled = false;
+    }
+  });
+}
+
+document.querySelectorAll('[data-profile-section]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    setActiveProfileSection(btn.dataset.profileSection);
+  });
+});
+
+if (profileShortsList) {
+  profileShortsList.addEventListener('click', (e) => {
+    if (e.target.closest('[data-explore-shorts]')) {
+      setActiveFeedTab('feed');
+      return;
+    }
+    const card = e.target.closest('[data-open-short]');
+    if (!card) return;
+    const shortId = card.dataset.openShort;
+    if (searchQuery) clearFeedSearch();
+    setActiveFeedTab('feed');
+    const idx = shorts.findIndex((s) => s.id === shortId);
+    if (idx >= 0 && feedEl) {
+      requestAnimationFrame(() => {
+        feedEl.scrollTo({ top: idx * feedEl.clientHeight, behavior: 'auto' });
+      });
+    }
   });
 }
 

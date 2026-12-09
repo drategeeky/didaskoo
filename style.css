@@ -1426,14 +1426,227 @@ body.landing-page {
   right: 0;
   bottom: 0;
   overflow-y: auto;
-  padding: 32px 20px 44px;
+  padding: 28px 20px 44px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
+.app-panel-top {
+  align-items: flex-start;
+}
+
 .app-panel[hidden] {
   display: none;
+}
+
+.profile-edit-btn {
+  padding: 11px 18px;
+  font-size: 14.5px;
+  margin-bottom: 18px;
+}
+
+.profile-edit-form {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.profile-edit-form[hidden] {
+  display: none;
+}
+
+.profile-edit-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.profile-edit-action {
+  padding: 11px 14px;
+  font-size: 14px;
+}
+
+.profile-sections {
+  width: 100%;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+
+.profile-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  margin-bottom: 14px;
+}
+
+.profile-tab {
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  padding: 9px 10px;
+  font-family: var(--font-heading);
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.profile-tab.active {
+  background: var(--surface);
+  color: var(--violet);
+  box-shadow: 0 3px 10px rgba(23, 21, 42, 0.08);
+}
+
+.profile-section-body[hidden] {
+  display: none;
+}
+
+.profile-shorts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+}
+
+.profile-short-item {
+  width: 100%;
+  border: none;
+  border-radius: 16px;
+  padding: 14px 15px;
+  color: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.profile-short-item:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+}
+
+.profile-short-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-heading);
+  font-size: 11.5px;
+  font-weight: 800;
+  opacity: 0.9;
+}
+
+.profile-short-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+.profile-section-empty {
+  padding: 20px 12px 10px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.profile-section-empty-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.settings-list {
+  width: 100%;
+  margin: 22px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings-row,
+.settings-action-row {
+  width: 100%;
+  padding: 13px 15px;
+  border-radius: 16px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.settings-action-row {
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.settings-action-row:hover {
+  border-color: var(--violet);
+  background: var(--surface);
+}
+
+.settings-row-label {
+  font-family: var(--font-heading);
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.settings-chevron {
+  font-size: 20px;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.settings-lang-pills {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.settings-pill {
+  border: 1.5px solid #ded9f2;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-family: var(--font-heading);
+  font-size: 12.5px;
+  font-weight: 800;
+  padding: 6px 11px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.settings-pill.active {
+  border-color: var(--violet);
+  background: rgba(111, 81, 237, 0.12);
+  color: var(--violet);
+}
+
+.settings-signout-btn {
+  padding: 12px 18px;
+  font-size: 15px;
 }
 
 .panel-card {

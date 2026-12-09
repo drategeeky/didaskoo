@@ -11,7 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css?v=7" />
+    <link rel="stylesheet" href="style.css?v=9" />
   </head>
   <body class="landing-page">
     <!-- LANDING VIEW -->
@@ -397,6 +397,26 @@
             </svg>
             <span class="sidebar-label" data-i18n="navCourses">Courses</span>
           </button>
+
+          <button
+            type="button"
+            class="sidebar-btn"
+            data-feed-tab="settings"
+            aria-label="Settings"
+            title="Settings"
+          >
+            <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2" />
+              <path
+                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span class="sidebar-label" data-i18n="navSettings">Settings</span>
+          </button>
         </nav>
 
         <div class="sidebar-bottom">
@@ -444,7 +464,7 @@
       <main id="feed" class="feed" aria-label="Self-improvement shorts"></main>
 
       <!-- PROFILE PANEL -->
-      <section id="profile-panel" class="app-panel" aria-label="Profile" hidden>
+      <section id="profile-panel" class="app-panel app-panel-top" aria-label="Profile" hidden>
         <div class="panel-card profile-card">
           <div class="profile-avatar-lg" data-user-avatar>
             <img class="profile-avatar-img" data-user-avatar-img alt="" hidden />
@@ -475,9 +495,106 @@
             </div>
           </div>
 
-          <button type="button" class="btn btn-primary panel-cta" data-logo-action="feed" data-i18n="backToFeed">
-            Back to Shorts
+          <button
+            type="button"
+            id="profile-edit-btn"
+            class="btn btn-secondary panel-cta profile-edit-btn"
+            data-i18n="modifyProfile"
+          >
+            Modify profile
           </button>
+
+          <form id="profile-edit-form" class="profile-edit-form" novalidate hidden>
+            <div class="field-group">
+              <label for="edit-profile-username" class="field-label" data-i18n="usernameLabel">Username</label>
+              <input
+                type="text"
+                id="edit-profile-username"
+                class="auth-input"
+                maxlength="24"
+                autocomplete="username"
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="edit-profile-name" class="field-label" data-i18n="nameLabel">Name</label>
+              <input
+                type="text"
+                id="edit-profile-name"
+                class="auth-input"
+                autocomplete="name"
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="edit-profile-dob" class="field-label" data-i18n="dobLabel">Date of birth</label>
+              <input
+                type="date"
+                id="edit-profile-dob"
+                class="auth-input"
+                min="1900-01-01"
+              />
+            </div>
+
+            <p id="profile-edit-message" class="auth-message" hidden></p>
+
+            <div class="profile-edit-actions">
+              <button
+                type="button"
+                id="profile-edit-cancel"
+                class="btn btn-secondary profile-edit-action"
+                data-i18n="cancel"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                id="profile-edit-save"
+                class="btn btn-primary profile-edit-action"
+                data-i18n="saveChanges"
+              >
+                Save changes
+              </button>
+            </div>
+          </form>
+
+          <!-- Profile Sections: Shorts & Courses -->
+          <div class="profile-sections">
+            <div class="profile-tabs" role="tablist">
+              <button
+                type="button"
+                class="profile-tab active"
+                role="tab"
+                aria-selected="true"
+                data-profile-section="shorts"
+                data-i18n="profileTabShorts"
+              >
+                Shorts
+              </button>
+              <button
+                type="button"
+                class="profile-tab"
+                role="tab"
+                aria-selected="false"
+                data-profile-section="courses"
+                data-i18n="navCourses"
+              >
+                Courses
+              </button>
+            </div>
+
+            <div id="profile-shorts-section" class="profile-section-body">
+              <div id="profile-shorts-list" class="profile-shorts-list"></div>
+            </div>
+
+            <div id="profile-courses-section" class="profile-section-body" hidden>
+              <div class="profile-section-empty">
+                <p class="profile-section-empty-text" data-i18n="profileCoursesEmpty">
+                  No courses started yet. Bite-sized courses are coming soon.
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -565,6 +682,43 @@
           </p>
           <button type="button" class="btn btn-primary panel-cta" data-logo-action="feed" data-i18n="backToFeed">
             Back to Shorts
+          </button>
+        </div>
+      </section>
+      <!-- SETTINGS PANEL -->
+      <section id="settings-panel" class="app-panel" aria-label="Settings" hidden>
+        <div class="panel-card settings-card">
+          <div class="placeholder-icon-wrap" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2" />
+              <path
+                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </div>
+          <h1 class="panel-title" data-i18n="navSettings">Settings</h1>
+
+          <div class="settings-list">
+            <div class="settings-row">
+              <span class="settings-row-label" data-i18n="settingsLanguage">Language</span>
+              <div class="settings-lang-pills">
+                <button type="button" class="settings-pill" data-lang-select="en">English</button>
+                <button type="button" class="settings-pill" data-lang-select="fr">Français</button>
+              </div>
+            </div>
+
+            <button type="button" class="settings-action-row" data-open-edit-profile>
+              <span class="settings-row-label" data-i18n="modifyProfile">Modify profile</span>
+              <span class="settings-chevron" aria-hidden="true">›</span>
+            </button>
+          </div>
+
+          <button type="button" class="btn btn-secondary panel-cta settings-signout-btn" data-settings-signout data-i18n="signOut">
+            Sign out
           </button>
         </div>
       </section>
@@ -1026,6 +1180,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js"></script>
-    <script src="script.js?v=8"></script>
+    <script src="script.js?v=9"></script>
   </body>
 </html>

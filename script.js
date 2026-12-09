@@ -997,6 +997,34 @@ function clearHashtagFilter() {
   if (feedEl) feedEl.scrollTop = 0;
 }
 
+function renderHeartIconSvg(filled) {
+  return `
+    <svg viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" aria-hidden="true">
+      <path
+        d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+  `;
+}
+
+function renderBookmarkIconSvg(filled) {
+  return `
+    <svg viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" aria-hidden="true">
+      <path
+        d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+  `;
+}
+
 function renderFeed() {
   const allItems = shorts.map((rawItem) => getLocalizedShort(rawItem));
   const visibleItems =
@@ -1129,7 +1157,7 @@ function renderFeed() {
                     data-id="${item.id}"
                     aria-label="Like"
                   >
-                    <span class="icon">${isLiked ? '♥' : '♡'}</span>
+                    ${renderHeartIconSvg(isLiked)}
                   </button>
                   <span class="rail-count like-count" data-like-count="${item.id}">${formatLikes(count)}</span>
                 </div>
@@ -1174,7 +1202,7 @@ function renderFeed() {
                     data-id="${item.id}"
                     aria-label="${isSaved ? t('saved') : t('save')}"
                   >
-                    <span class="icon">${isSaved ? '★' : '☆'}</span>
+                    ${renderBookmarkIconSvg(isSaved)}
                   </button>
                 </div>
               </div>
@@ -4101,8 +4129,7 @@ feedEl.addEventListener('click', (e) => {
     const count = Math.max(0, (item ? item.likes : 0) + (shouldLike ? 1 : 0) - (wasInit ? 1 : 0));
 
     likeBtn.classList.toggle('liked', shouldLike);
-    const iconEl = likeBtn.querySelector('.icon');
-    if (iconEl) iconEl.textContent = shouldLike ? '♥' : '♡';
+    likeBtn.innerHTML = renderHeartIconSvg(shouldLike);
     const countEl = feedEl.querySelector(`[data-like-count="${CSS.escape(id)}"]`);
     if (countEl) countEl.textContent = formatLikes(count);
     updateProfileStatsUI();
@@ -4175,8 +4202,7 @@ feedEl.addEventListener('click', (e) => {
     else savedIds.delete(id);
 
     saveBtn.classList.toggle('saved', shouldSave);
-    const iconEl = saveBtn.querySelector('.icon');
-    if (iconEl) iconEl.textContent = shouldSave ? '★' : '☆';
+    saveBtn.innerHTML = renderBookmarkIconSvg(shouldSave);
     saveBtn.setAttribute('aria-label', shouldSave ? t('saved') : t('save'));
     updateProfileStatsUI();
 

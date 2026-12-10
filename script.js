@@ -125,6 +125,8 @@ const I18N = {
     usernameCheckFailed: 'Could not verify username availability.',
     nameLabel: 'Name',
     namePlaceholder: 'Full name',
+    bioLabel: 'Bio',
+    bioPlaceholder: 'Tell people a bit about yourself...',
     dobLabel: 'Date of birth',
     passwordLabel: 'Password',
     confirmPasswordLabel: 'Confirm password',
@@ -268,6 +270,8 @@ const I18N = {
     usernameCheckFailed: 'Impossible de vérifier la disponibilité.',
     nameLabel: 'Nom',
     namePlaceholder: 'Nom complet',
+    bioLabel: 'Bio',
+    bioPlaceholder: 'Parlez un peu de vous...',
     dobLabel: 'Date de naissance',
     passwordLabel: 'Mot de passe',
     confirmPasswordLabel: 'Confirmer le mot de passe',
@@ -590,6 +594,7 @@ const profileShortsCreateWrap = document.getElementById('profile-shorts-create-w
 const profileCoursesCreateWrap = document.getElementById('profile-courses-create-wrap');
 const profileNameEl = document.getElementById('profile-name');
 const profileUsernameEl = document.getElementById('profile-username');
+const profileBioEl = document.getElementById('profile-bio');
 const profileStudentsCountEl = document.getElementById('profile-students-count');
 const profileShortsCountEl = document.getElementById('profile-shorts-count');
 const profileCoursesCountEl = document.getElementById('profile-courses-count');
@@ -598,6 +603,7 @@ const profileEditBackBtn = document.getElementById('profile-edit-back');
 const profileEditForm = document.getElementById('profile-edit-form');
 const editProfileUsernameInput = document.getElementById('edit-profile-username');
 const editProfileNameInput = document.getElementById('edit-profile-name');
+const editProfileBioInput = document.getElementById('edit-profile-bio');
 const editProfileDobInput = document.getElementById('edit-profile-dob');
 const profileEditMessage = document.getElementById('profile-edit-message');
 const profileEditCancelBtn = document.getElementById('profile-edit-cancel');
@@ -828,6 +834,9 @@ function applyLanguage(lang, persist = false) {
   }
   if (commentsInput) {
     commentsInput.placeholder = t('commentsPlaceholder');
+  }
+  if (editProfileBioInput) {
+    editProfileBioInput.placeholder = t('bioPlaceholder');
   }
   if (mobileSearchOpenBtn) {
     mobileSearchOpenBtn.setAttribute('aria-label', t('searchPlaceholder'));
@@ -2224,7 +2233,7 @@ function goBackInApp(fallbackTab = 'feed') {
 async function refreshViewedProfileData(profileId) {
   if (!sb || !profileId) return;
   try {
-    const { data } = await sb.rpc('get_public_profile', { target_id: profileId });
+    const { data } = await sb.rpc('get_public_profile_v2', { target_id: profileId });
     const row = Array.isArray(data) ? data[0] : data;
     if (row && viewedProfile && viewedProfile.id === profileId) {
       viewedProfile = {
@@ -2232,6 +2241,7 @@ async function refreshViewedProfileData(profileId) {
         username: row.username || '',
         full_name: row.full_name || '',
         avatar_url: row.avatar_url || '',
+        bio: row.bio || '',
         students_count: Number(row.students_count) || 0,
         courses_count: Number(row.courses_count) || 0,
       };
@@ -2453,17 +2463,24 @@ function openProfileEditor() {
   const username = (currentProfile && currentProfile.username) || meta.username || '';
   const fullName =
     (currentProfile && currentProfile.full_name) || meta.full_name || meta.name || '';
+  const bio = (currentProfile && currentProfile.bio) || meta.bio || '';
   const dob = (currentProfile && currentProfile.date_of_birth) || meta.date_of_birth || '';
 
   if (editProfileUsernameInput) editProfileUsernameInput.value = username;
   if (editProfileNameInput) editProfileNameInput.value = fullName;
+  if (editProfileBioInput) {
+    editProfileBioInput.value = bio;
+    editProfileBioInput.placeholder = t('bioPlaceholder');
+  }
   if (editProfileDobInput) editProfileDobInput.value = dob;
   if (profileEditMessage) profileEditMessage.hidden = true;
+  closeAvatarMenu();
   setActiveFeedTab('edit-profile');
   if (editProfileNameInput) editProfileNameInput.focus();
 }
 
 function closeProfileEditor() {
+  closeAvatarMenu();
   if (profileEditMessage) profileEditMessage.hidden = true;
   setActiveFeedTab('profile');
 }
@@ -2471,41 +2488,46 @@ function closeProfileEditor() {
 function renderUserProfile() {
   const own = isViewingOwnProfile();
   const meta = (currentUser && currentUser.user_metadata) || {};
-  const fullName = own
-    ? (currentProfile && currentProfile.full_name) || meta.full_name || meta.name || ''
-    : (viewedProfile && viewedProfile.full_name) || '';
-  const username = own
-    ? (currentProfile && currentProfile.username) || meta.username || ''
-    : (viewedProfile && viewedProfile.username) || '';
-  const email = own
-    ? (currentProfile && currentProfile.email) || (currentUser && currentUser.email) || ''
-    : '';
-  const avatarUrl = own
-    ? (currentProfile && currentProfile.avatar_url) || meta.avatar_url || meta.picture || ''
-    : (viewedProfile && viewedProfile.avatar_url) || '';
+  const ownFullName = (currentProfile && currentProfile.full_name) || meta.full_name || meta.name || '';
+  const ownUsername = (currentProfile && currentProfile.username) || meta.username || '';
+  const ownEmail = (currentProfile && currentProfile.email) || (currentUser && currentUser.email) || '';
+  const ownAvatarUrl = (currentProfile && currentProfile.avatar_url) || meta.avatar_url || meta.picture || '';
+  const ownBio = (currentProfile && currentProfile.bio) || meta.bio || '';
+  const ownInitials = computeInitials(ownFullName, ownUsername, ownEmail);
+
+  const fullName = own ? ownFullName : (viewedProfile && viewedProfile.full_name) || '';
+  const username = own ? ownUsername : (viewedProfile && viewedProfile.username) || '';
+  const email = own ? ownEmail : '';
+  const avatarUrl = own ? ownAvatarUrl : (viewedProfile && viewedProfile.avatar_url) || '';
+  const bio = own ? ownBio : (viewedProfile && viewedProfile.bio) || '';
   const initials = computeInitials(fullName, username, email);
 
   if (profileViewBackWrap) profileViewBackWrap.hidden = own && navHistory.length === 0;
-  if (profileAvatarEditBtn) profileAvatarEditBtn.hidden = !own;
-  if (!own) closeAvatarMenu();
   if (profileEditBtn) profileEditBtn.hidden = !own;
   if (profileShortsCreateWrap) profileShortsCreateWrap.hidden = !own;
   if (profileCoursesCreateWrap) profileCoursesCreateWrap.hidden = !own;
 
-  document.querySelectorAll('[data-user-avatar]').forEach((wrap) => {
+  const paintAvatarSlot = (wrap, url, fallbackInitials) => {
     const img = wrap.querySelector('[data-user-avatar-img]');
     const initialsEl = wrap.querySelector('[data-user-avatar-initials]');
-    if (img && avatarUrl) {
-      img.src = avatarUrl;
+    if (img && url) {
+      img.src = url;
       img.hidden = false;
       if (initialsEl) initialsEl.hidden = true;
     } else {
       if (img) img.hidden = true;
       if (initialsEl) {
-        initialsEl.textContent = initials;
+        initialsEl.textContent = fallbackInitials;
         initialsEl.hidden = false;
       }
     }
+  };
+
+  document.querySelectorAll('[data-user-avatar]').forEach((wrap) => {
+    paintAvatarSlot(wrap, avatarUrl, initials);
+  });
+  document.querySelectorAll('[data-own-user-avatar]').forEach((wrap) => {
+    paintAvatarSlot(wrap, ownAvatarUrl, ownInitials);
   });
 
   if (profileNameEl) {
@@ -2514,6 +2536,10 @@ function renderUserProfile() {
   if (profileUsernameEl) {
     profileUsernameEl.textContent = username ? `@${username}` : '';
     profileUsernameEl.hidden = !username;
+  }
+  if (profileBioEl) {
+    profileBioEl.textContent = bio;
+    profileBioEl.hidden = !bio;
   }
   updateProfileStatsUI();
 }
@@ -2531,7 +2557,7 @@ async function loadUserProfile(user) {
   try {
     const { data } = await sb
       .from('profiles')
-      .select('email, username, full_name, date_of_birth, avatar_url, avatar_original_url, avatar_crop')
+      .select('email, username, full_name, bio, date_of_birth, avatar_url, avatar_original_url, avatar_crop')
       .eq('id', user.id)
       .maybeSingle();
     currentProfile = data || null;
@@ -3583,6 +3609,7 @@ if (profileEditForm) {
     const lockedDob =
       (currentProfile && currentProfile.date_of_birth) || meta.date_of_birth || null;
     const fullName = editProfileNameInput ? editProfileNameInput.value.trim() : '';
+    const bio = editProfileBioInput ? editProfileBioInput.value.trim() : '';
 
     if (!fullName) {
       showProfileEditMsg(t('nameRequired'));
@@ -3596,6 +3623,7 @@ if (profileEditForm) {
         email: currentUser.email || null,
         username: lockedUsername,
         full_name: fullName,
+        bio: bio || null,
         date_of_birth: lockedDob,
         avatar_url: (currentProfile && currentProfile.avatar_url) || null,
         avatar_original_url: (currentProfile && currentProfile.avatar_original_url) || null,
@@ -3613,6 +3641,7 @@ if (profileEditForm) {
       const { data: authData } = await sb.auth.updateUser({
         data: {
           full_name: fullName,
+          bio: bio || null,
         },
       });
       if (authData && authData.user) {
@@ -3979,6 +4008,7 @@ if (avatarCropSaveBtn) {
         email: currentUser.email || null,
         username: (currentProfile && currentProfile.username) || meta.username || null,
         full_name: (currentProfile && currentProfile.full_name) || meta.full_name || meta.name || null,
+        bio: (currentProfile && currentProfile.bio) || meta.bio || null,
         date_of_birth: (currentProfile && currentProfile.date_of_birth) || meta.date_of_birth || null,
         avatar_url: freshUrl,
         avatar_original_url: originalAvatarUrl,

@@ -22,6 +22,8 @@ const I18N = {
     androidSub: 'Get it on',
     copyright: '© 2026 Didaskoo. All rights reserved.',
     signOut: 'Sign out',
+    signOutConfirmTitle: 'Sign out?',
+    signOutConfirmText: 'Are you sure you want to leave Didaskoo?',
     openApp: 'Open app',
     openInAppTitle: 'Open in app',
     openInAppText: 'Open the Didaskoo app to like, comment, explore courses, and unlock the full experience.',
@@ -171,6 +173,8 @@ const I18N = {
     androidSub: 'Disponible sur',
     copyright: '© 2026 Didaskoo. Tous droits réservés.',
     signOut: 'Déconnexion',
+    signOutConfirmTitle: 'Se déconnecter ?',
+    signOutConfirmText: 'Êtes-vous sûr de vouloir quitter Didaskoo ?',
     openApp: 'Ouvrir l’app',
     openInAppTitle: 'Ouvrir dans l’app',
     openInAppText: 'Ouvrez l’application Didaskoo pour aimer, commenter, explorer les cours et profiter de toute l’expérience.',
@@ -685,6 +689,8 @@ const descriptionModalTitle = document.getElementById('description-modal-title')
 const descriptionBodyEl = document.getElementById('description-body');
 const openInAppModal = document.getElementById('open-in-app-modal');
 const openInAppCtaBtn = document.getElementById('open-in-app-cta');
+const signoutConfirmModal = document.getElementById('signout-confirm-modal');
+const signoutConfirmYesBtn = document.getElementById('signout-confirm-yes');
 
 function isMobileWebsite() {
   return window.matchMedia('(max-width: 640px)').matches;
@@ -700,6 +706,22 @@ function closeOpenInAppModal() {
   if (!openInAppModal) return;
   openInAppModal.hidden = true;
   document.body.classList.remove('open-in-app-active');
+}
+
+function openSignOutConfirmModal() {
+  if (!signoutConfirmModal) {
+    performSignOut();
+    return;
+  }
+  closeAppSidebar();
+  signoutConfirmModal.hidden = false;
+  document.body.classList.add('signout-modal-active');
+}
+
+function closeSignOutConfirmModal() {
+  if (!signoutConfirmModal) return;
+  signoutConfirmModal.hidden = true;
+  document.body.classList.remove('signout-modal-active');
 }
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -3626,6 +3648,7 @@ if (signupDetailsForm) {
 }
 
 async function performSignOut() {
+  closeSignOutConfirmModal();
   closeAppSidebar();
   activeFeedTab = 'feed';
   currentProfile = null;
@@ -3635,15 +3658,27 @@ async function performSignOut() {
 }
 
 if (signoutBtn) {
-  signoutBtn.addEventListener('click', performSignOut);
+  signoutBtn.addEventListener('click', openSignOutConfirmModal);
 }
 if (mobileSignoutBtn) {
-  mobileSignoutBtn.addEventListener('click', performSignOut);
+  mobileSignoutBtn.addEventListener('click', openSignOutConfirmModal);
 }
 
 document.querySelectorAll('[data-settings-signout]').forEach((btn) => {
-  btn.addEventListener('click', performSignOut);
+  btn.addEventListener('click', openSignOutConfirmModal);
 });
+
+if (signoutConfirmModal) {
+  signoutConfirmModal.addEventListener('click', (e) => {
+    if (e.target.closest('[data-close-signout-confirm]')) {
+      closeSignOutConfirmModal();
+    }
+  });
+}
+
+if (signoutConfirmYesBtn) {
+  signoutConfirmYesBtn.addEventListener('click', performSignOut);
+}
 
 document.querySelectorAll('[data-open-edit-profile]').forEach((btn) => {
   btn.addEventListener('click', openProfileEditor);
@@ -4976,6 +5011,7 @@ window.addEventListener('keydown', (e) => {
     closeCommentsModal();
     closeDescriptionModal();
     closeOpenInAppModal();
+    closeSignOutConfirmModal();
     if (avatarResizeModal && !avatarResizeModal.hidden) {
       closeAvatarResizeModal();
       return;

@@ -3736,8 +3736,9 @@ body.landing-page {
   flex-shrink: 0;
 }
 
-/* Mobile Web "Open in app" Popup */
-body.open-in-app-active #feed-view {
+/* Mobile Web "Open in app" & Sign Out Popups */
+body.open-in-app-active #feed-view,
+body.signout-modal-active #feed-view {
   filter: blur(8px);
   transition: filter 0.18s ease;
 }
@@ -3839,6 +3840,36 @@ body.open-in-app-active #feed-view {
 
 .open-in-app-dismiss:hover {
   color: var(--ink);
+}
+
+.signout-confirm-icon-wrap {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: rgba(254, 37, 142, 0.1);
+  color: var(--pink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.signout-confirm-icon-wrap svg {
+  width: 26px;
+  height: 26px;
+}
+
+.signout-confirm-actions {
+  width: 100%;
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.signout-confirm-btn {
+  flex: 1;
+  padding: 12px 14px;
+  font-size: 14px;
 }
 
 .rail-count {

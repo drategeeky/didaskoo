@@ -3635,87 +3635,50 @@ body.landing-page {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 14px 16px 18px;
+  padding: 16px 16px 18px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  justify-content: space-between;
+  gap: 16px;
 }
 
-.desc-kicker {
-  font-family: var(--font-heading);
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--violet);
-}
-
-.desc-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 18px;
-  line-height: 1.28;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.desc-lead {
+.desc-text {
   margin: 0;
   font-family: var(--font-body);
-  font-size: 14px;
-  line-height: 1.55;
-  color: var(--muted);
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--ink);
+  word-break: break-word;
 }
 
-.desc-points {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
+.desc-course-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   gap: 8px;
-}
-
-.desc-points li {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  padding: 9px 11px;
-  border-radius: 12px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  font-family: var(--font-body);
-  font-size: 13.5px;
-  line-height: 1.45;
-  color: var(--ink);
-}
-
-.desc-action-box {
-  padding: 11px 13px;
+  padding: 12px 18px;
   border-radius: 14px;
-  background: rgba(111, 81, 237, 0.08);
-  border: 1px solid rgba(111, 81, 237, 0.2);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.desc-action-label {
+  border: none;
+  background: var(--brand-gradient);
+  color: #ffffff;
   font-family: var(--font-heading);
-  font-size: 10.5px;
+  font-size: 14.5px;
   font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--violet);
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(111, 81, 237, 0.24);
+  transition: filter 0.15s ease, transform 0.14s ease;
 }
 
-.desc-action-text {
-  margin: 0;
-  font-family: var(--font-body);
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1.45;
-  color: var(--ink);
+.desc-course-btn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.desc-course-btn svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
 }
 
 .rail-count {

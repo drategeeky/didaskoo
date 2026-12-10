@@ -1632,32 +1632,26 @@ function openDescriptionModal(reelId) {
     descriptionModalTitle.textContent = t('descriptionTitle');
   }
 
-  const pointsHtml =
-    Array.isArray(item.points) && item.points.length > 0
-      ? `
-        <ul class="desc-points">
-          ${item.points
-            .map((p) => `<li><span class="point-dot"></span><span>${escapeHtml(p)}</span></li>`)
-            .join('')}
-        </ul>
-      `
-      : '';
-
-  const actionHtml = item.action
+  const shortText = [item.title, item.lead].filter(Boolean).join(' ');
+  const courseBtnHtml = item.course_id
     ? `
-      <div class="desc-action-box">
-        <span class="desc-action-label">${escapeHtml(t('tryToday'))}</span>
-        <p class="desc-action-text">${escapeHtml(item.action)}</p>
-      </div>
+      <button
+        type="button"
+        class="desc-course-btn"
+        data-desc-course="${escapeHtml(item.course_id)}"
+      >
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span>${escapeHtml(t('viewCourse'))}</span>
+      </button>
     `
     : '';
 
   descriptionBodyEl.innerHTML = `
-    ${item.kicker ? `<span class="desc-kicker">${escapeHtml(item.kicker)}</span>` : ''}
-    <h3 class="desc-title">${escapeHtml(item.title)}</h3>
-    ${item.lead ? `<p class="desc-lead">${escapeHtml(item.lead)}</p>` : ''}
-    ${pointsHtml}
-    ${actionHtml}
+    <p class="desc-text">${escapeHtml(shortText)}</p>
+    ${courseBtnHtml}
   `;
   descriptionBodyEl.scrollTop = 0;
 
@@ -4680,6 +4674,13 @@ if (descriptionModal) {
   descriptionModal.addEventListener('click', (e) => {
     if (e.target.closest('[data-close-description]')) {
       closeDescriptionModal();
+      return;
+    }
+    const courseBtn = e.target.closest('[data-desc-course]');
+    if (courseBtn) {
+      const courseId = courseBtn.dataset.descCourse || '';
+      closeDescriptionModal(true);
+      if (courseId) openCourseDetail(courseId);
     }
   });
 }

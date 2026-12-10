@@ -3577,45 +3577,26 @@ if (profileEditForm) {
     if (!sb || !currentUser) return;
     if (profileEditMessage) profileEditMessage.hidden = true;
 
-    const username = editProfileUsernameInput ? editProfileUsernameInput.value.trim() : '';
+    const meta = (currentUser && currentUser.user_metadata) || {};
+    const lockedUsername =
+      (currentProfile && currentProfile.username) || meta.username || null;
+    const lockedDob =
+      (currentProfile && currentProfile.date_of_birth) || meta.date_of_birth || null;
     const fullName = editProfileNameInput ? editProfileNameInput.value.trim() : '';
-    const dob = editProfileDobInput ? editProfileDobInput.value.trim() : '';
 
-    if (username && !USERNAME_REGEX.test(username)) {
-      showProfileEditMsg(t('usernameInvalid'));
-      return;
-    }
     if (!fullName) {
       showProfileEditMsg(t('nameRequired'));
-      return;
-    }
-    const todayIso = new Date().toISOString().split('T')[0];
-    if (dob && (!/^\d{4}-\d{2}-\d{2}$/.test(dob) || dob < '1900-01-01' || dob > todayIso)) {
-      showProfileEditMsg(t('dobInvalid'));
       return;
     }
 
     if (profileEditSaveBtn) profileEditSaveBtn.disabled = true;
     try {
-      const prevUsername =
-        (currentProfile && currentProfile.username) ||
-        (currentUser.user_metadata && currentUser.user_metadata.username) ||
-        '';
-
-      if (username && username.toLowerCase() !== prevUsername.toLowerCase()) {
-        const check = await checkUsernameAvailabilityWeb(username);
-        if (check.available === false) {
-          showProfileEditMsg(t('usernameTaken'));
-          return;
-        }
-      }
-
       const payload = {
         id: currentUser.id,
         email: currentUser.email || null,
-        username: username || null,
+        username: lockedUsername,
         full_name: fullName,
-        date_of_birth: dob || null,
+        date_of_birth: lockedDob,
         avatar_url: (currentProfile && currentProfile.avatar_url) || null,
         avatar_original_url: (currentProfile && currentProfile.avatar_original_url) || null,
         avatar_crop: (currentProfile && currentProfile.avatar_crop) || null,
@@ -3625,20 +3606,13 @@ if (profileEditForm) {
         .from('profiles')
         .upsert(payload, { onConflict: 'id' });
       if (dbErr) {
-        const msg = dbErr.message || '';
-        showProfileEditMsg(
-          msg.toLowerCase().includes('unique') || msg.toLowerCase().includes('username')
-            ? t('usernameTaken')
-            : msg
-        );
+        showProfileEditMsg(dbErr.message || '');
         return;
       }
 
       const { data: authData } = await sb.auth.updateUser({
         data: {
-          username: username || null,
           full_name: fullName,
-          date_of_birth: dob || null,
         },
       });
       if (authData && authData.user) {

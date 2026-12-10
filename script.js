@@ -2531,7 +2531,7 @@ async function loadUserProfile(user) {
   try {
     const { data } = await sb
       .from('profiles')
-      .select('email, username, full_name, date_of_birth, avatar_url, avatar_original_url')
+      .select('email, username, full_name, date_of_birth, avatar_url, avatar_original_url, avatar_crop')
       .eq('id', user.id)
       .maybeSingle();
     currentProfile = data || null;
@@ -3618,6 +3618,7 @@ if (profileEditForm) {
         date_of_birth: dob || null,
         avatar_url: (currentProfile && currentProfile.avatar_url) || null,
         avatar_original_url: (currentProfile && currentProfile.avatar_original_url) || null,
+        avatar_crop: (currentProfile && currentProfile.avatar_crop) || null,
       };
 
       const { error: dbErr } = await sb
@@ -3725,6 +3726,21 @@ function getOriginalAvatarUrlWeb() {
   );
 }
 
+function getSavedAvatarCropWeb() {
+  const meta = (currentUser && currentUser.user_metadata) || {};
+  const raw = (currentProfile && currentProfile.avatar_crop) || meta.avatar_crop || null;
+  if (!raw || typeof raw !== 'object') return null;
+  const z = Number(raw.zoom);
+  const ox = Number(raw.offsetXRatio);
+  const oy = Number(raw.offsetYRatio);
+  if (!Number.isFinite(z) || !Number.isFinite(ox) || !Number.isFinite(oy)) return null;
+  return {
+    zoom: Math.max(1, Math.min(3, z)),
+    offsetXRatio: ox,
+    offsetYRatio: oy,
+  };
+}
+
 function clampCropOffsets() {
   const stageSize = avatarCropStage ? avatarCropStage.clientWidth || 232 : 232;
   const scaledW = cropState.baseWidth * cropState.zoom;
@@ -3753,7 +3769,7 @@ function closeAvatarResizeModal() {
   }
 }
 
-function openAvatarResizeModal(imageSrc, isObjectUrl = false) {
+function openAvatarResizeModal(imageSrc, isObjectUrl = false, initialCrop = null) {
   if (!avatarResizeModal || !avatarCropImg) return;
   if (cropState.objectUrl) {
     URL.revokeObjectURL(cropState.objectUrl);
@@ -3773,10 +3789,20 @@ function openAvatarResizeModal(imageSrc, isObjectUrl = false) {
     cropState.naturalHeight = nh;
     cropState.baseWidth = nw * coverScale;
     cropState.baseHeight = nh * coverScale;
-    cropState.zoom = 1;
-    cropState.offsetX = 0;
-    cropState.offsetY = 0;
-    if (avatarZoomSlider) avatarZoomSlider.value = '1';
+    const startZoom =
+      initialCrop && Number.isFinite(initialCrop.zoom)
+        ? Math.max(1, Math.min(3, Number(initialCrop.zoom)))
+        : 1;
+    cropState.zoom = startZoom;
+    cropState.offsetX =
+      initialCrop && Number.isFinite(initialCrop.offsetXRatio)
+        ? Number(initialCrop.offsetXRatio) * stageSize
+        : 0;
+    cropState.offsetY =
+      initialCrop && Number.isFinite(initialCrop.offsetYRatio)
+        ? Number(initialCrop.offsetYRatio) * stageSize
+        : 0;
+    if (avatarZoomSlider) avatarZoomSlider.value = String(startZoom);
     applyCropTransform();
   };
   avatarCropImg.onerror = () => {
@@ -3812,7 +3838,11 @@ document.querySelectorAll('[data-avatar-action]').forEach((btn) => {
         showProfileAvatarStatus(t('avatarNoPhotoYet'), true);
         return;
       }
-      openAvatarResizeModal(existingUrl, false);
+      const hasOriginal = Boolean(
+        (currentProfile && currentProfile.avatar_original_url) ||
+          (currentUser && currentUser.user_metadata && currentUser.user_metadata.avatar_original_url)
+      );
+      openAvatarResizeModal(existingUrl, false, hasOriginal ? getSavedAvatarCropWeb() : null);
     } else if (action === 'camera') {
       if (avatarCameraInput) {
         avatarCameraInput.value = '';
@@ -3964,6 +3994,12 @@ if (avatarCropSaveBtn) {
         }
       }
 
+      const nextCrop = {
+        zoom: Number(cropState.zoom.toFixed(4)),
+        offsetXRatio: Number((cropState.offsetX / stageSize).toFixed(5)),
+        offsetYRatio: Number((cropState.offsetY / stageSize).toFixed(5)),
+      };
+
       const nextProfile = {
         id: currentUser.id,
         email: currentUser.email || null,
@@ -3972,6 +4008,7 @@ if (avatarCropSaveBtn) {
         date_of_birth: (currentProfile && currentProfile.date_of_birth) || meta.date_of_birth || null,
         avatar_url: freshUrl,
         avatar_original_url: originalAvatarUrl,
+        avatar_crop: nextCrop,
       };
 
       const { error: dbErr } = await sb
@@ -3983,6 +4020,7 @@ if (avatarCropSaveBtn) {
         data: {
           avatar_url: freshUrl,
           avatar_original_url: originalAvatarUrl,
+          avatar_crop: nextCrop,
         },
       });
       if (authData && authData.user) {

@@ -385,6 +385,19 @@ const FR_SHORTS_TRANSLATIONS = {
   },
 };
 
+const DEFAULT_VIDEO_BY_ID = {
+  'samy-deep-focus-short':
+    'https://videos.pexels.com/video-files/5182920/5182920-hd_720_1280_25fps.mp4',
+  'two-minute': 'https://videos.pexels.com/video-files/5536129/5536129-hd_720_1280_25fps.mp4',
+  sigh: 'https://res.cloudinary.com/demo/video/upload/sea_turtle.mp4',
+  feynman: 'https://videos.pexels.com/video-files/6706926/6706926-hd_1920_1080_25fps.mp4',
+  ultradian: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
+  'mirror-label': 'https://res.cloudinary.com/demo/video/upload/dog.mp4',
+  compound: 'https://res.cloudinary.com/demo/video/upload/ski_jump.mp4',
+  'habit-stack': 'https://res.cloudinary.com/demo/video/upload/samples/dance-2.mp4',
+};
+const FALLBACK_SHORT_VIDEO_URL = DEFAULT_VIDEO_BY_ID['samy-deep-focus-short'];
+
 const DEFAULT_SHORTS = [
   {
     id: 'two-minute',
@@ -399,6 +412,7 @@ const DEFAULT_SHORTS = [
     ],
     action: 'Pick one task you’re avoiding right now and do just 2 minutes—with permission to stop.',
     likes: 1420,
+    video_url: DEFAULT_VIDEO_BY_ID['two-minute'],
     bg: 'linear-gradient(160deg, #0E1842 0%, #24267A 52%, #5A1E7E 100%)',
   },
   {
@@ -414,6 +428,7 @@ const DEFAULT_SHORTS = [
     ],
     action: 'Do 2 cycles right now and notice your shoulders drop.',
     likes: 2310,
+    video_url: DEFAULT_VIDEO_BY_ID.sigh,
     bg: 'linear-gradient(160deg, #1E0F45 0%, #4A1978 52%, #8A1764 100%)',
   },
   {
@@ -429,6 +444,7 @@ const DEFAULT_SHORTS = [
     ],
     action: 'Close your notes after your next article and summarize it in 3 plain sentences.',
     likes: 1890,
+    video_url: DEFAULT_VIDEO_BY_ID.feynman,
     bg: 'linear-gradient(160deg, #0B1D47 0%, #1C3585 50%, #6426A8 100%)',
   },
   {
@@ -444,6 +460,7 @@ const DEFAULT_SHORTS = [
     ],
     action: 'Protect your first 90 minutes tomorrow morning for your #1 priority.',
     likes: 1640,
+    video_url: DEFAULT_VIDEO_BY_ID.ultradian,
     bg: 'linear-gradient(160deg, #10153A 0%, #2F1F78 52%, #681D82 100%)',
   },
   {
@@ -459,6 +476,7 @@ const DEFAULT_SHORTS = [
     ],
     action: 'Use “It sounds like...” once in a conversation today before offering advice.',
     likes: 2150,
+    video_url: DEFAULT_VIDEO_BY_ID['mirror-label'],
     bg: 'linear-gradient(160deg, #2C0E42 0%, #6B1761 52%, #A6175D 100%)',
   },
   {
@@ -474,6 +492,7 @@ const DEFAULT_SHORTS = [
     ],
     action: 'Keep one “invisible” good habit alive for 7 unbroken days.',
     likes: 2840,
+    video_url: DEFAULT_VIDEO_BY_ID.compound,
     bg: 'linear-gradient(160deg, #111845 0%, #3E2187 52%, #8F1E7E 100%)',
   },
   {
@@ -489,6 +508,7 @@ const DEFAULT_SHORTS = [
     ],
     action: 'Fill in your own anchor sentence right now and test it today.',
     likes: 1730,
+    video_url: DEFAULT_VIDEO_BY_ID['habit-stack'],
     bg: 'linear-gradient(160deg, #191248 0%, #4E1E88 52%, #AE1E80 100%)',
   },
 ];
@@ -915,6 +935,7 @@ function showView(view, push = true) {
     feedEl.scrollTop = 0;
   } else {
     closeAppSidebar();
+    syncFeedVideoPlayback();
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
@@ -1047,6 +1068,79 @@ function renderBookmarkIconSvg(filled) {
   `;
 }
 
+let videosMuted = true;
+let feedVideoObserver = null;
+
+function renderMuteIconSvg(muted) {
+  if (muted) {
+    return `
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        <line x1="23" y1="9" x2="17" y2="15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        <line x1="17" y1="9" x2="23" y2="15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      </svg>
+    `;
+  }
+  return `
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+  `;
+}
+
+function syncFeedVideoPlayback() {
+  if (feedVideoObserver) {
+    feedVideoObserver.disconnect();
+    feedVideoObserver = null;
+  }
+  if (!feedEl) return;
+  const videos = feedEl.querySelectorAll('.reel-video');
+  if (!videos.length) return;
+
+  if (feedView.hidden || activeFeedTab !== 'feed') {
+    videos.forEach((v) => {
+      v.pause();
+    });
+    return;
+  }
+
+  videos.forEach((v) => {
+    v.muted = videosMuted;
+  });
+
+  if (typeof IntersectionObserver !== 'undefined') {
+    feedVideoObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          const card = entry.target.querySelector('.reel-card');
+          const video = entry.target.querySelector('.reel-video');
+          if (!video) return;
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.55) {
+            video.muted = videosMuted;
+            if (video.dataset.userPaused !== '1') {
+              video.play().catch(() => {});
+              if (card) card.classList.remove('is-paused');
+            }
+          } else {
+            video.pause();
+            video.dataset.userPaused = '0';
+            if (card) card.classList.remove('is-paused');
+          }
+        });
+      },
+      { root: feedEl, threshold: [0.2, 0.55] }
+    );
+
+    feedEl.querySelectorAll('.reel-slide').forEach((slide) => {
+      feedVideoObserver.observe(slide);
+    });
+  } else {
+    videos[0].play().catch(() => {});
+  }
+}
+
 function renderFeed() {
   const allItems = shorts.map((rawItem) => getLocalizedShort(rawItem));
   const visibleItems =
@@ -1132,37 +1226,53 @@ function renderFeed() {
         `
         : '';
 
+      const videoUrl =
+        item.video_url || DEFAULT_VIDEO_BY_ID[item.id] || FALLBACK_SHORT_VIDEO_URL;
+
       return `
         <section class="reel-slide" data-index="${idx}">
           <article class="reel-card" style="background: ${item.bg};" data-id="${item.id}">
+            <video
+              class="reel-video"
+              src="${escapeHtml(videoUrl)}"
+              autoplay
+              ${videosMuted ? 'muted' : ''}
+              loop
+              playsinline
+              webkit-playsinline
+              preload="metadata"
+            ></video>
+
+            <span class="reel-paused-indicator" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="6,4 20,12 6,20" />
+              </svg>
+            </span>
+
             <div class="reel-header">
               <div class="reel-top">
                 ${authorChipHtml}
-                <span class="slide-index">${idx + 1} / ${visibleItems.length}</span>
+                <div class="reel-top-right">
+                  <button
+                    type="button"
+                    class="reel-mute-btn"
+                    aria-label="${videosMuted ? 'Unmute video' : 'Mute video'}"
+                    title="${videosMuted ? 'Unmute' : 'Mute'}"
+                  >
+                    ${renderMuteIconSvg(videosMuted)}
+                  </button>
+                  <span class="slide-index">${idx + 1} / ${visibleItems.length}</span>
+                </div>
               </div>
               ${hashtagsRowHtml}
             </div>
 
             <div class="reel-middle">
               <div class="reel-body">
-                <span class="reel-play-badge" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="currentColor">
-                    <polygon points="6,4 20,12 6,20" />
-                  </svg>
-                </span>
-                <span class="reel-kicker">${item.kicker}</span>
-                <h2 class="reel-title">${item.title}</h2>
-                <p class="reel-lead">${item.lead}</p>
-
-                <ul class="reel-points">
-                  ${item.points
-                    .map((p) => `<li><span class="point-dot"></span><span>${p}</span></li>`)
-                    .join('')}
-                </ul>
-
-                <div class="reel-action-box">
-                  <span class="reel-action-label">${t('tryToday')}</span>
-                  <p class="reel-action-text">${item.action}</p>
+                <div class="reel-caption-box">
+                  <span class="reel-kicker">${item.kicker}</span>
+                  <h2 class="reel-title">${item.title}</h2>
+                  <p class="reel-lead">${item.lead}</p>
                 </div>
               </div>
 
@@ -1247,6 +1357,7 @@ function renderFeed() {
   feedEl.scrollTop = prevScrollTop;
   requestAnimationFrame(() => {
     feedEl.style.scrollSnapType = '';
+    syncFeedVideoPlayback();
   });
 }
 
@@ -1255,7 +1366,7 @@ async function loadShortsFromSupabase(shouldRender = true) {
   try {
     let rows = null;
     if (currentUser) {
-      const rpcRes = await sb.rpc('list_reels_with_comments');
+      const rpcRes = await sb.rpc('list_reels_with_video');
       if (!rpcRes.error && Array.isArray(rpcRes.data) && rpcRes.data.length > 0) {
         rows = rpcRes.data;
       }
@@ -1263,7 +1374,7 @@ async function loadShortsFromSupabase(shouldRender = true) {
     if (!rows) {
       const { data, error } = await sb
         .from('reels')
-        .select('id, topic, kicker, title, lead, points, action, likes_count, comments_count, shares_count, gradient, author_id, course_id')
+        .select('id, topic, kicker, title, lead, points, action, likes_count, comments_count, shares_count, gradient, video_url, author_id, course_id')
         .order('sort_order', { ascending: true });
       if (!error && Array.isArray(data) && data.length > 0) {
         rows = data;
@@ -1287,6 +1398,7 @@ async function loadShortsFromSupabase(shouldRender = true) {
           likes: typeof row.likes_count === 'number' ? row.likes_count : 0,
           comments: typeof row.comments_count === 'number' ? row.comments_count : 0,
           shares: typeof row.shares_count === 'number' ? row.shares_count : 0,
+          video_url: row.video_url || DEFAULT_VIDEO_BY_ID[row.id] || FALLBACK_SHORT_VIDEO_URL,
           bg: grad,
           author_id: row.author_id || null,
           author_username: row.author_username || null,
@@ -2734,6 +2846,7 @@ function setActiveFeedTab(tab) {
     hideFeedRefreshIndicator();
     closeCommentsModal(true);
   }
+  syncFeedVideoPlayback();
   if (tab !== 'search') {
     closeMobileSearch(false);
   }
@@ -4372,6 +4485,20 @@ feedEl.addEventListener('click', (e) => {
     return;
   }
 
+  const muteBtn = e.target.closest('.reel-mute-btn');
+  if (muteBtn) {
+    videosMuted = !videosMuted;
+    feedEl.querySelectorAll('.reel-video').forEach((v) => {
+      v.muted = videosMuted;
+    });
+    feedEl.querySelectorAll('.reel-mute-btn').forEach((btn) => {
+      btn.innerHTML = renderMuteIconSvg(videosMuted);
+      btn.setAttribute('aria-label', videosMuted ? 'Unmute video' : 'Mute video');
+      btn.title = videosMuted ? 'Unmute' : 'Mute';
+    });
+    return;
+  }
+
   const saveBtn = e.target.closest('.save-btn');
   if (saveBtn) {
     const id = saveBtn.dataset.id;
@@ -4391,6 +4518,24 @@ feedEl.addEventListener('click', (e) => {
         sb.from('reel_saves').delete().eq('user_id', currentUser.id).eq('reel_id', id);
       }
     }
+    return;
+  }
+
+  const card = e.target.closest('.reel-card');
+  if (card && !e.target.closest('button')) {
+    const video = card.querySelector('.reel-video');
+    if (video) {
+      if (video.paused) {
+        video.dataset.userPaused = '0';
+        video.muted = videosMuted;
+        video.play().catch(() => {});
+        card.classList.remove('is-paused');
+      } else {
+        video.dataset.userPaused = '1';
+        video.pause();
+        card.classList.add('is-paused');
+      }
+    }
   }
 });
 
@@ -4398,6 +4543,13 @@ feedEl.addEventListener('dblclick', (e) => {
   if (e.target.closest('#comments-modal')) return;
   const card = e.target.closest('.reel-card');
   if (!card || e.target.closest('button')) return;
+
+  const video = card.querySelector('.reel-video');
+  if (video && video.paused) {
+    video.dataset.userPaused = '0';
+    video.play().catch(() => {});
+    card.classList.remove('is-paused');
+  }
 
   const likeBtn = card.querySelector('.like-btn');
   if (likeBtn && !likeBtn.classList.contains('liked')) {

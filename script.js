@@ -1446,6 +1446,11 @@ function openCommentsModal(reelId) {
     commentsInput.value = '';
     commentsInput.placeholder = t('commentsPlaceholder');
   }
+  if (commentsSubmitBtn) {
+    commentsSubmitBtn.setAttribute('aria-label', t('commentSend'));
+    commentsSubmitBtn.title = t('commentSend');
+    commentsSubmitBtn.disabled = true;
+  }
   commentsModal.classList.remove('open');
   targetCard.appendChild(commentsModal);
   commentsModal.hidden = false;
@@ -4439,6 +4444,12 @@ if (commentsModal) {
   });
 }
 
+if (commentsInput && commentsSubmitBtn) {
+  commentsInput.addEventListener('input', () => {
+    commentsSubmitBtn.disabled = commentsSending || commentsInput.value.trim().length === 0;
+  });
+}
+
 if (commentsForm) {
   commentsForm.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -4460,7 +4471,9 @@ if (commentsForm) {
       }
     } finally {
       commentsSending = false;
-      if (commentsSubmitBtn) commentsSubmitBtn.disabled = false;
+      if (commentsSubmitBtn) {
+        commentsSubmitBtn.disabled = !commentsInput || commentsInput.value.trim().length === 0;
+      }
     }
   });
 }

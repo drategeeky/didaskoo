@@ -11,7 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="../style.css?v=37" />
+    <link rel="stylesheet" href="../style.css?v=38" />
   </head>
   <body class="landing-page">
     <!-- LANDING VIEW -->
@@ -1496,10 +1496,15 @@
           <button
             type="submit"
             id="comments-submit"
-            class="btn btn-primary comments-submit"
-            data-i18n="commentSend"
+            class="comments-submit"
+            aria-label="Post"
+            title="Post"
+            disabled
           >
-            Post
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" />
+              <polyline points="13 6 19 12 13 18" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
           </button>
         </form>
       </div>
@@ -1507,6 +1512,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../supabase-config.js"></script>
-    <script src="../script.js?v=36"></script>
+    <script src="../script.js?v=37"></script>
   </body>
 </html>

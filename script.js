@@ -2458,6 +2458,17 @@ function showProfileEditMsg(text, isInfo = false) {
   profileEditMessage.hidden = false;
 }
 
+let profileEditInitialName = '';
+let profileEditInitialBio = '';
+
+function updateProfileEditSaveState() {
+  if (!profileEditSaveBtn) return;
+  const curName = editProfileNameInput ? editProfileNameInput.value.trim() : '';
+  const curBio = editProfileBioInput ? editProfileBioInput.value.trim() : '';
+  const changed = curName !== profileEditInitialName || curBio !== profileEditInitialBio;
+  profileEditSaveBtn.disabled = !changed;
+}
+
 function openProfileEditor() {
   const meta = (currentUser && currentUser.user_metadata) || {};
   const username = (currentProfile && currentProfile.username) || meta.username || '';
@@ -2465,6 +2476,9 @@ function openProfileEditor() {
     (currentProfile && currentProfile.full_name) || meta.full_name || meta.name || '';
   const bio = (currentProfile && currentProfile.bio) || meta.bio || '';
   const dob = (currentProfile && currentProfile.date_of_birth) || meta.date_of_birth || '';
+
+  profileEditInitialName = fullName.trim();
+  profileEditInitialBio = bio.trim();
 
   if (editProfileUsernameInput) editProfileUsernameInput.value = username;
   if (editProfileNameInput) editProfileNameInput.value = fullName;
@@ -2474,6 +2488,7 @@ function openProfileEditor() {
   }
   if (editProfileDobInput) editProfileDobInput.value = dob;
   if (profileEditMessage) profileEditMessage.hidden = true;
+  updateProfileEditSaveState();
   closeAvatarMenu();
   setActiveFeedTab('edit-profile');
   if (editProfileNameInput) editProfileNameInput.focus();
@@ -3597,6 +3612,13 @@ if (profileEditCancelBtn) {
   profileEditCancelBtn.addEventListener('click', closeProfileEditor);
 }
 
+if (editProfileNameInput) {
+  editProfileNameInput.addEventListener('input', updateProfileEditSaveState);
+}
+if (editProfileBioInput) {
+  editProfileBioInput.addEventListener('input', updateProfileEditSaveState);
+}
+
 if (profileEditForm) {
   profileEditForm.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -3610,6 +3632,11 @@ if (profileEditForm) {
       (currentProfile && currentProfile.date_of_birth) || meta.date_of_birth || null;
     const fullName = editProfileNameInput ? editProfileNameInput.value.trim() : '';
     const bio = editProfileBioInput ? editProfileBioInput.value.trim() : '';
+
+    if (fullName === profileEditInitialName && bio === profileEditInitialBio) {
+      updateProfileEditSaveState();
+      return;
+    }
 
     if (!fullName) {
       showProfileEditMsg(t('nameRequired'));
@@ -3649,13 +3676,15 @@ if (profileEditForm) {
       }
 
       currentProfile = payload;
+      profileEditInitialName = fullName;
+      profileEditInitialBio = bio;
       renderUserProfile();
       showProfileEditMsg(t('profileUpdated'), true);
       setTimeout(() => {
         closeProfileEditor();
       }, 650);
     } finally {
-      if (profileEditSaveBtn) profileEditSaveBtn.disabled = false;
+      updateProfileEditSaveState();
     }
   });
 }

@@ -2162,11 +2162,12 @@ body.landing-page {
 }
 
 .profile-bio {
-  margin: -8px 0 18px;
-  max-width: 360px;
+  margin: 14px 0 6px;
+  max-width: 380px;
+  padding: 0 8px;
   font-family: var(--font-body);
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 14.5px;
+  line-height: 1.55;
   color: var(--muted);
   text-align: center;
   white-space: pre-wrap;
@@ -2200,6 +2201,14 @@ body.landing-page {
 .profile-edit-action {
   padding: 11px 14px;
   font-size: 14px;
+}
+
+.profile-edit-action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+  pointer-events: none;
 }
 
 .profile-sections {

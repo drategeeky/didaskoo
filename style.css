@@ -2369,14 +2369,17 @@ body.landing-page {
   border-radius: 50%;
   background: var(--brand-gradient);
   color: #ffffff;
-  font-family: var(--font-display);
-  font-size: 36px;
-  line-height: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   box-shadow: 0 10px 24px rgba(111, 81, 237, 0.3);
   transition: filter 0.18s ease, box-shadow 0.18s ease;
+}
+
+.create-square-plus svg {
+  width: 36px;
+  height: 36px;
+  display: block;
 }
 
 .create-square-label {

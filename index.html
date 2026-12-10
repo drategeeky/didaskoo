@@ -11,7 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css?v=40" />
+    <link rel="stylesheet" href="style.css?v=41" />
   </head>
   <body class="landing-page">
     <!-- LANDING VIEW -->
@@ -1510,8 +1510,40 @@
       </div>
     </div>
 
+    <!-- DESCRIPTION SLIDE-UP DRAWER (ATTACHED INSIDE ACTIVE SHORT CARD) -->
+    <div id="description-modal" class="comments-drawer description-drawer" hidden>
+      <div class="comments-backdrop" data-close-description></div>
+      <div
+        class="comments-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="description-modal-title"
+      >
+        <div class="comments-handle" aria-hidden="true"></div>
+        <div class="comments-header">
+          <h2 id="description-modal-title" class="comments-modal-title" data-i18n="descriptionTitle">
+            Description
+          </h2>
+          <button
+            type="button"
+            id="description-modal-close"
+            class="comments-close"
+            aria-label="Close description"
+            data-close-description
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+              <line x1="18" y1="6" x2="6" y2="18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+
+        <div id="description-body" class="description-body"></div>
+      </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js"></script>
-    <script src="script.js?v=39"></script>
+    <script src="script.js?v=40"></script>
   </body>
 </html>

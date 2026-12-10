@@ -84,6 +84,8 @@ const I18N = {
     commentsPlaceholder: 'Add a comment...',
     commentsLoading: 'Loading comments...',
     commentSend: 'Post',
+    seeMore: 'See more',
+    descriptionTitle: 'Description',
     clearSearch: 'Clear search',
     showPassword: 'Show password',
     hidePassword: 'Hide password',
@@ -225,6 +227,8 @@ const I18N = {
     commentsPlaceholder: 'Ajouter un commentaire...',
     commentsLoading: 'Chargement des commentaires...',
     commentSend: 'Publier',
+    seeMore: 'Voir plus',
+    descriptionTitle: 'Description',
     clearSearch: 'Effacer la recherche',
     showPassword: 'Afficher le mot de passe',
     hidePassword: 'Masquer le mot de passe',
@@ -661,6 +665,9 @@ const commentsListEl = document.getElementById('comments-list');
 const commentsForm = document.getElementById('comments-form');
 const commentsInput = document.getElementById('comments-input');
 const commentsSubmitBtn = document.getElementById('comments-submit');
+const descriptionModal = document.getElementById('description-modal');
+const descriptionModalTitle = document.getElementById('description-modal-title');
+const descriptionBodyEl = document.getElementById('description-body');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_REGEX = /^[a-zA-Z0-9._]{3,24}$/;
@@ -676,6 +683,7 @@ let likedIds = new Set();
 let initialLikedIds = new Set();
 let savedIds = new Set();
 let activeCommentsReelId = null;
+let activeDescriptionReelId = null;
 let commentsItems = [];
 let commentsLoading = false;
 let commentsSending = false;
@@ -1268,7 +1276,18 @@ function renderFeed() {
             </div>
 
             <div class="reel-middle">
-              <div class="reel-body"></div>
+              <div class="reel-body">
+                <div class="reel-desc-overlay">
+                  <p class="reel-desc-text" data-open-desc="${escapeHtml(item.id)}">${escapeHtml(item.title)} ${escapeHtml(item.lead)}</p>
+                  <button
+                    type="button"
+                    class="reel-see-more-btn"
+                    data-open-desc="${escapeHtml(item.id)}"
+                  >
+                    ${escapeHtml(t('seeMore'))}
+                  </button>
+                </div>
+              </div>
 
               <div class="reel-side-rail">
                 <div class="rail-item">
@@ -1344,6 +1363,7 @@ function renderFeed() {
   }
 
   closeCommentsModal(true);
+  closeDescriptionModal(true);
   const prevScrollTop = Math.max(0, feedEl.scrollTop);
   feedEl.style.scrollSnapType = 'none';
   feedEl.innerHTML = html;
@@ -1535,9 +1555,11 @@ async function loadReelCommentsWeb(reelId) {
 }
 
 let commentsCloseTimer = null;
+let descriptionCloseTimer = null;
 
 function openCommentsModal(reelId) {
   if (!commentsModal || !reelId || !feedEl) return;
+  closeDescriptionModal(true);
   const targetCard = feedEl.querySelector(`.reel-card[data-id="${CSS.escape(reelId)}"]`);
   if (!targetCard) return;
 
@@ -1593,6 +1615,86 @@ function closeCommentsModal(immediate = false) {
     finalize();
   } else {
     commentsCloseTimer = setTimeout(finalize, 280);
+  }
+}
+
+function openDescriptionModal(reelId) {
+  if (!descriptionModal || !descriptionBodyEl || !reelId || !feedEl) return;
+  closeCommentsModal(true);
+  const targetCard = feedEl.querySelector(`.reel-card[data-id="${CSS.escape(reelId)}"]`);
+  const rawItem = shorts.find((r) => r.id === reelId);
+  if (!targetCard || !rawItem) return;
+
+  const item = getLocalizedShort(rawItem);
+  clearTimeout(descriptionCloseTimer);
+  activeDescriptionReelId = reelId;
+  if (descriptionModalTitle) {
+    descriptionModalTitle.textContent = t('descriptionTitle');
+  }
+
+  const pointsHtml =
+    Array.isArray(item.points) && item.points.length > 0
+      ? `
+        <ul class="desc-points">
+          ${item.points
+            .map((p) => `<li><span class="point-dot"></span><span>${escapeHtml(p)}</span></li>`)
+            .join('')}
+        </ul>
+      `
+      : '';
+
+  const actionHtml = item.action
+    ? `
+      <div class="desc-action-box">
+        <span class="desc-action-label">${escapeHtml(t('tryToday'))}</span>
+        <p class="desc-action-text">${escapeHtml(item.action)}</p>
+      </div>
+    `
+    : '';
+
+  descriptionBodyEl.innerHTML = `
+    ${item.kicker ? `<span class="desc-kicker">${escapeHtml(item.kicker)}</span>` : ''}
+    <h3 class="desc-title">${escapeHtml(item.title)}</h3>
+    ${item.lead ? `<p class="desc-lead">${escapeHtml(item.lead)}</p>` : ''}
+    ${pointsHtml}
+    ${actionHtml}
+  `;
+  descriptionBodyEl.scrollTop = 0;
+
+  descriptionModal.classList.remove('open');
+  targetCard.appendChild(descriptionModal);
+  descriptionModal.hidden = false;
+  feedEl.classList.add('comments-open');
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      if (activeDescriptionReelId === reelId && descriptionModal) {
+        descriptionModal.classList.add('open');
+      }
+    });
+  });
+}
+
+function closeDescriptionModal(immediate = false) {
+  if (!descriptionModal) return;
+  clearTimeout(descriptionCloseTimer);
+  descriptionModal.classList.remove('open');
+  if (feedEl && !activeCommentsReelId) {
+    feedEl.classList.remove('comments-open');
+  }
+  activeDescriptionReelId = null;
+
+  const finalize = () => {
+    if (!descriptionModal) return;
+    descriptionModal.hidden = true;
+    if (descriptionModal.parentElement && descriptionModal.parentElement !== document.body) {
+      document.body.appendChild(descriptionModal);
+    }
+  };
+
+  if (immediate || descriptionModal.hidden) {
+    finalize();
+  } else {
+    descriptionCloseTimer = setTimeout(finalize, 280);
   }
 }
 
@@ -2839,6 +2941,7 @@ function setActiveFeedTab(tab) {
   if (tab !== 'feed') {
     hideFeedRefreshIndicator();
     closeCommentsModal(true);
+    closeDescriptionModal(true);
   }
   syncFeedVideoPlayback();
   if (tab !== 'search') {
@@ -4231,7 +4334,11 @@ function resetFeedPullTransform(animate = true) {
 feedEl.addEventListener(
   'touchstart',
   (e) => {
-    if (e.target && e.target.closest && e.target.closest('#comments-modal')) {
+    if (
+      e.target &&
+      e.target.closest &&
+      (e.target.closest('#comments-modal') || e.target.closest('#description-modal'))
+    ) {
       isPullTracking = false;
       isPullDragging = false;
       return;
@@ -4325,7 +4432,13 @@ let wheelResetTimer = null;
 feedEl.addEventListener(
   'wheel',
   (e) => {
-    if (e.target && e.target.closest && e.target.closest('#comments-modal')) return;
+    if (
+      e.target &&
+      e.target.closest &&
+      (e.target.closest('#comments-modal') || e.target.closest('#description-modal'))
+    ) {
+      return;
+    }
     if (feedView.hidden || isRefreshingFeed) return;
     if (feedEl.scrollTop <= 1 && e.deltaY < 0) {
       if (Date.now() - lastFeedRefreshAt < 1500) return;
@@ -4391,7 +4504,12 @@ window.addEventListener('popstate', (e) => {
 
 // Like & Save toggles (synced to Supabase when signed in)
 feedEl.addEventListener('click', (e) => {
-  if (e.target.closest('#comments-modal')) return;
+  if (e.target.closest('#comments-modal') || e.target.closest('#description-modal')) return;
+  const openDescEl = e.target.closest('[data-open-desc]');
+  if (openDescEl) {
+    openDescriptionModal(openDescEl.dataset.openDesc || '');
+    return;
+  }
   if (e.target.closest('[data-clear-search]')) {
     clearFeedSearch();
     return;
@@ -4534,9 +4652,9 @@ feedEl.addEventListener('click', (e) => {
 });
 
 feedEl.addEventListener('dblclick', (e) => {
-  if (e.target.closest('#comments-modal')) return;
+  if (e.target.closest('#comments-modal') || e.target.closest('#description-modal')) return;
   const card = e.target.closest('.reel-card');
-  if (!card || e.target.closest('button')) return;
+  if (!card || e.target.closest('button') || e.target.closest('[data-open-desc]')) return;
 
   const video = card.querySelector('.reel-video');
   if (video && video.paused) {
@@ -4557,6 +4675,14 @@ feedEl.addEventListener('dblclick', (e) => {
   card.appendChild(heart);
   setTimeout(() => heart.remove(), 700);
 });
+
+if (descriptionModal) {
+  descriptionModal.addEventListener('click', (e) => {
+    if (e.target.closest('[data-close-description]')) {
+      closeDescriptionModal();
+    }
+  });
+}
 
 if (commentsModal) {
   commentsModal.addEventListener('click', (e) => {
@@ -4631,6 +4757,7 @@ window.addEventListener('keydown', (e) => {
     closeAppSidebar();
     closeAvatarMenu();
     closeCommentsModal();
+    closeDescriptionModal();
     if (avatarResizeModal && !avatarResizeModal.hidden) {
       closeAvatarResizeModal();
       return;
@@ -4642,7 +4769,7 @@ window.addEventListener('keydown', (e) => {
       return;
     }
   }
-  if (feedView.hidden || activeFeedTab !== 'feed' || activeCommentsReelId) return;
+  if (feedView.hidden || activeFeedTab !== 'feed' || activeCommentsReelId || activeDescriptionReelId) return;
   if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
   e.preventDefault();
   const h = feedEl.clientHeight;

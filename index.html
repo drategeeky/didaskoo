@@ -11,7 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css?v=46" />
+    <link rel="stylesheet" href="style.css?v=47" />
   </head>
   <body class="landing-page">
     <!-- LANDING VIEW -->
@@ -1576,8 +1576,57 @@
       </div>
     </div>
 
+    <!-- MOBILE WEB "OPEN IN APP" POPUP -->
+    <div id="open-in-app-modal" class="modal open-in-app-modal" hidden>
+      <div class="modal-backdrop" data-close-open-in-app></div>
+      <div
+        class="open-in-app-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="open-in-app-title"
+      >
+        <button
+          type="button"
+          class="comments-close open-in-app-close"
+          aria-label="Close"
+          data-close-open-in-app
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+            <line x1="18" y1="6" x2="6" y2="18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+          </svg>
+        </button>
+
+        <div class="open-in-app-icon-wrap" aria-hidden="true">
+          <img src="assets/icon-glasses.png" alt="" />
+        </div>
+        <h2 id="open-in-app-title" class="open-in-app-title" data-i18n="openInAppTitle">
+          Open in app
+        </h2>
+        <p class="open-in-app-text" data-i18n="openInAppText">
+          Open the Didaskoo app to like, comment, explore courses, and unlock the full experience.
+        </p>
+        <button
+          type="button"
+          id="open-in-app-cta"
+          class="btn btn-primary open-in-app-cta"
+          data-i18n="openInAppCta"
+        >
+          Open in app
+        </button>
+        <button
+          type="button"
+          class="open-in-app-dismiss"
+          data-close-open-in-app
+          data-i18n="openInAppContinue"
+        >
+          Continue watching
+        </button>
+      </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js"></script>
-    <script src="script.js?v=47"></script>
+    <script src="script.js?v=48"></script>
   </body>
 </html>

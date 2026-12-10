@@ -23,6 +23,10 @@ const I18N = {
     copyright: '© 2026 Didaskoo. All rights reserved.',
     signOut: 'Sign out',
     openApp: 'Open app',
+    openInAppTitle: 'Open in app',
+    openInAppText: 'Open the Didaskoo app to like, comment, explore courses, and unlock the full experience.',
+    openInAppCta: 'Open in app',
+    openInAppContinue: 'Continue watching',
     navFeed: 'Feed',
     navProfile: 'Profile',
     navMessages: 'Messages',
@@ -168,6 +172,10 @@ const I18N = {
     copyright: '© 2026 Didaskoo. Tous droits réservés.',
     signOut: 'Déconnexion',
     openApp: 'Ouvrir l’app',
+    openInAppTitle: 'Ouvrir dans l’app',
+    openInAppText: 'Ouvrez l’application Didaskoo pour aimer, commenter, explorer les cours et profiter de toute l’expérience.',
+    openInAppCta: 'Ouvrir dans l’app',
+    openInAppContinue: 'Continuer à regarder',
     navFeed: 'Fil',
     navProfile: 'Profil',
     navMessages: 'Messages',
@@ -674,6 +682,22 @@ const commentsSubmitBtn = document.getElementById('comments-submit');
 const descriptionModal = document.getElementById('description-modal');
 const descriptionModalTitle = document.getElementById('description-modal-title');
 const descriptionBodyEl = document.getElementById('description-body');
+const openInAppModal = document.getElementById('open-in-app-modal');
+const openInAppCtaBtn = document.getElementById('open-in-app-cta');
+
+function isMobileWebsite() {
+  return window.matchMedia('(max-width: 640px)').matches;
+}
+
+function openOpenInAppModal() {
+  if (!openInAppModal) return;
+  openInAppModal.hidden = false;
+}
+
+function closeOpenInAppModal() {
+  if (!openInAppModal) return;
+  openInAppModal.hidden = true;
+}
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_REGEX = /^[a-zA-Z0-9._]{3,24}$/;
@@ -2969,6 +2993,10 @@ function renderSearchResults() {
 }
 
 function setActiveFeedTab(tab) {
+  if (isMobileWebsite() && tab !== 'feed') {
+    activeFeedTab = 'feed';
+    tab = 'feed';
+  }
   if (tab !== 'search' && tab !== 'edit-profile' && tab !== 'course-detail') {
     lastNonSearchTab = tab;
   }
@@ -4382,6 +4410,47 @@ if (openAppBtn) {
   openAppBtn.addEventListener('click', redirectToApp);
 }
 
+if (openInAppModal) {
+  openInAppModal.addEventListener('click', (e) => {
+    if (e.target.closest('[data-close-open-in-app]')) {
+      closeOpenInAppModal();
+    }
+  });
+}
+
+if (openInAppCtaBtn) {
+  openInAppCtaBtn.addEventListener('click', () => {
+    closeOpenInAppModal();
+    redirectToApp();
+  });
+}
+
+// Mobile website: allow watching/scrolling/pausing/muting shorts only; every other action prompts "Open in app"
+if (feedView) {
+  feedView.addEventListener(
+    'click',
+    (e) => {
+      if (!isMobileWebsite()) return;
+      const target = e.target;
+      if (!target || typeof target.closest !== 'function') return;
+      if (target.closest('#open-app-btn')) return;
+      if (target.closest('.reel-mute-btn')) return;
+      if (target.closest('[data-logo-action="feed"]')) return;
+      if (
+        target.closest('.reel-card') &&
+        !target.closest('button, a, [data-open-desc]')
+      ) {
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      openOpenInAppModal();
+    },
+    true
+  );
+}
+
 function showFeedRefreshIndicator(labelKey, refreshing = false) {
   if (!feedRefreshIndicator) return;
   if (feedRefreshLabel) feedRefreshLabel.textContent = t(labelKey);
@@ -4776,6 +4845,11 @@ feedEl.addEventListener('click', (e) => {
 });
 
 feedEl.addEventListener('dblclick', (e) => {
+  if (isMobileWebsite()) {
+    e.preventDefault();
+    openOpenInAppModal();
+    return;
+  }
   if (e.target.closest('#comments-modal') || e.target.closest('#description-modal')) return;
   const card = e.target.closest('.reel-card');
   if (!card || e.target.closest('button') || e.target.closest('[data-open-desc]')) return;
@@ -4889,6 +4963,7 @@ window.addEventListener('keydown', (e) => {
     closeAvatarMenu();
     closeCommentsModal();
     closeDescriptionModal();
+    closeOpenInAppModal();
     if (avatarResizeModal && !avatarResizeModal.hidden) {
       closeAvatarResizeModal();
       return;

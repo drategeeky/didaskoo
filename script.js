@@ -1268,13 +1268,7 @@ function renderFeed() {
             </div>
 
             <div class="reel-middle">
-              <div class="reel-body">
-                <div class="reel-caption-box">
-                  <span class="reel-kicker">${item.kicker}</span>
-                  <h2 class="reel-title">${item.title}</h2>
-                  <p class="reel-lead">${item.lead}</p>
-                </div>
-              </div>
+              <div class="reel-body"></div>
 
               <div class="reel-side-rail">
                 <div class="rail-item">

@@ -3737,9 +3737,31 @@ body.landing-page {
 }
 
 /* Mobile Web "Open in app" Popup */
+body.open-in-app-active #feed-view {
+  filter: blur(8px);
+  transition: filter 0.18s ease;
+}
+
 .open-in-app-modal {
-  z-index: 80;
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 20px;
+}
+
+.open-in-app-modal[hidden] {
+  display: none;
+}
+
+.open-in-app-modal .modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(16, 14, 34, 0.45);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .open-in-app-card {

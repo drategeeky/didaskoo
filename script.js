@@ -692,11 +692,13 @@ function isMobileWebsite() {
 function openOpenInAppModal() {
   if (!openInAppModal) return;
   openInAppModal.hidden = false;
+  document.body.classList.add('open-in-app-active');
 }
 
 function closeOpenInAppModal() {
   if (!openInAppModal) return;
   openInAppModal.hidden = true;
+  document.body.classList.remove('open-in-app-active');
 }
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

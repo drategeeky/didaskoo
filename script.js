@@ -2531,7 +2531,7 @@ async function loadUserProfile(user) {
   try {
     const { data } = await sb
       .from('profiles')
-      .select('email, username, full_name, date_of_birth, avatar_url')
+      .select('email, username, full_name, date_of_birth, avatar_url, avatar_original_url')
       .eq('id', user.id)
       .maybeSingle();
     currentProfile = data || null;
@@ -3617,6 +3617,7 @@ if (profileEditForm) {
         full_name: fullName,
         date_of_birth: dob || null,
         avatar_url: (currentProfile && currentProfile.avatar_url) || null,
+        avatar_original_url: (currentProfile && currentProfile.avatar_original_url) || null,
       };
 
       const { error: dbErr } = await sb
@@ -3688,6 +3689,7 @@ let cropState = {
   startOffsetX: 0,
   startOffsetY: 0,
   objectUrl: null,
+  isNewPhoto: false,
 };
 
 function closeAvatarMenu() {
@@ -3714,6 +3716,15 @@ function getCurrentAvatarUrlWeb() {
   return (currentProfile && currentProfile.avatar_url) || meta.avatar_url || meta.picture || '';
 }
 
+function getOriginalAvatarUrlWeb() {
+  const meta = (currentUser && currentUser.user_metadata) || {};
+  return (
+    (currentProfile && currentProfile.avatar_original_url) ||
+    meta.avatar_original_url ||
+    getCurrentAvatarUrlWeb()
+  );
+}
+
 function clampCropOffsets() {
   const stageSize = avatarCropStage ? avatarCropStage.clientWidth || 232 : 232;
   const scaledW = cropState.baseWidth * cropState.zoom;
@@ -3735,6 +3746,7 @@ function applyCropTransform() {
 function closeAvatarResizeModal() {
   if (avatarResizeModal) avatarResizeModal.hidden = true;
   if (avatarCropMessage) avatarCropMessage.hidden = true;
+  cropState.isNewPhoto = false;
   if (cropState.objectUrl) {
     URL.revokeObjectURL(cropState.objectUrl);
     cropState.objectUrl = null;
@@ -3748,6 +3760,7 @@ function openAvatarResizeModal(imageSrc, isObjectUrl = false) {
     cropState.objectUrl = null;
   }
   if (isObjectUrl) cropState.objectUrl = imageSrc;
+  cropState.isNewPhoto = Boolean(isObjectUrl);
   if (avatarCropMessage) avatarCropMessage.hidden = true;
 
   avatarCropImg.crossOrigin = isObjectUrl ? null : 'anonymous';
@@ -3794,7 +3807,7 @@ document.querySelectorAll('[data-avatar-action]').forEach((btn) => {
     const action = btn.dataset.avatarAction;
     closeAvatarMenu();
     if (action === 'resize') {
-      const existingUrl = getCurrentAvatarUrlWeb();
+      const existingUrl = getOriginalAvatarUrlWeb();
       if (!existingUrl) {
         showProfileAvatarStatus(t('avatarNoPhotoYet'), true);
         return;
@@ -3912,10 +3925,45 @@ if (avatarCropSaveBtn) {
         .upload(filePath, blob, { upsert: true, contentType: 'image/jpeg' });
       if (uploadErr) throw uploadErr;
 
+      const nowTs = Date.now();
       const { data: urlData } = sb.storage.from('avatars').getPublicUrl(filePath);
-      const freshUrl = `${urlData.publicUrl}?t=${Date.now()}`;
+      const freshUrl = `${urlData.publicUrl}?t=${nowTs}`;
 
       const meta = (currentUser && currentUser.user_metadata) || {};
+      let originalAvatarUrl =
+        (currentProfile && currentProfile.avatar_original_url) ||
+        meta.avatar_original_url ||
+        null;
+
+      if (cropState.isNewPhoto) {
+        const nw = cropState.naturalWidth || avatarCropImg.naturalWidth || outputSize;
+        const nh = cropState.naturalHeight || avatarCropImg.naturalHeight || outputSize;
+        const maxDim = 1600;
+        const scale = Math.min(1, maxDim / Math.max(nw, nh));
+        const origW = Math.max(1, Math.round(nw * scale));
+        const origH = Math.max(1, Math.round(nh * scale));
+        const origCanvas = document.createElement('canvas');
+        origCanvas.width = origW;
+        origCanvas.height = origH;
+        const origCtx = origCanvas.getContext('2d');
+        if (origCtx) {
+          origCtx.drawImage(avatarCropImg, 0, 0, origW, origH);
+          const origBlob = await new Promise((resolve) =>
+            origCanvas.toBlob(resolve, 'image/jpeg', 0.9)
+          );
+          if (origBlob) {
+            const origPath = `${currentUser.id}/avatar-original.jpg`;
+            const { error: origErr } = await sb.storage
+              .from('avatars')
+              .upload(origPath, origBlob, { upsert: true, contentType: 'image/jpeg' });
+            if (!origErr) {
+              const { data: origUrlData } = sb.storage.from('avatars').getPublicUrl(origPath);
+              originalAvatarUrl = `${origUrlData.publicUrl}?t=${nowTs}`;
+            }
+          }
+        }
+      }
+
       const nextProfile = {
         id: currentUser.id,
         email: currentUser.email || null,
@@ -3923,6 +3971,7 @@ if (avatarCropSaveBtn) {
         full_name: (currentProfile && currentProfile.full_name) || meta.full_name || meta.name || null,
         date_of_birth: (currentProfile && currentProfile.date_of_birth) || meta.date_of_birth || null,
         avatar_url: freshUrl,
+        avatar_original_url: originalAvatarUrl,
       };
 
       const { error: dbErr } = await sb
@@ -3931,7 +3980,10 @@ if (avatarCropSaveBtn) {
       if (dbErr) throw dbErr;
 
       const { data: authData } = await sb.auth.updateUser({
-        data: { avatar_url: freshUrl },
+        data: {
+          avatar_url: freshUrl,
+          avatar_original_url: originalAvatarUrl,
+        },
       });
       if (authData && authData.user) {
         currentUser = authData.user;

@@ -12,9 +12,9 @@ const I18N = {
     continueApple: 'Continue with Apple',
     or: 'or',
     aboutKicker: 'About Didaskoo',
-    aboutTitle: 'Scroll smarter. Grow every minute.',
+    aboutTitle: 'Learn, dive deeper, and share your knowledge.',
     aboutText:
-      'Didaskoo turns daily scrolling into daily growth—bite-sized, instructive shorts on focus, habits, mindset, and communication designed to teach something useful in under a minute.',
+      'Didaskoo turns daily scrolling into daily growth—not just bite-sized instructive shorts, but also structured courses to master any topic in depth. Even better, everyone can create and share their own knowledge with a community of curious learners.',
     downloadKicker: 'Download',
     downloadTitle: 'Take Didaskoo everywhere.',
     downloadText: 'Get Didaskoo on your phone and turn spare minutes into daily growth.',
@@ -162,9 +162,9 @@ const I18N = {
     continueApple: 'Continuer avec Apple',
     or: 'ou',
     aboutKicker: 'À propos de Didaskoo',
-    aboutTitle: 'Scrollez plus intelligemment. Progressez chaque minute.',
+    aboutTitle: 'Apprenez, approfondissez et partagez votre savoir.',
     aboutText:
-      'Didaskoo transforme le scroll quotidien en progression—des shorts courts et instructifs sur la concentration, les habitudes, l’état d’esprit et la communication pour apprendre quelque chose d’utile en moins d’une minute.',
+      'Didaskoo transforme votre quotidien en apprentissage—non seulement grâce à des shorts courts et instructifs, mais aussi avec des cours complets pour approfondir chaque sujet. Et surtout, chacun peut partager ses propres connaissances avec toute une communauté d’apprenants.',
     downloadKicker: 'Télécharger',
     downloadTitle: 'Emmenez Didaskoo partout.',
     downloadText:

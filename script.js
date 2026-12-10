@@ -2369,13 +2369,24 @@ function renderShortTileHtml(item) {
   const isLiked = likedIds.has(item.id);
   const wasInit = initialLikedIds.has(item.id);
   const likeCount = Math.max(0, (item.likes || 0) + (isLiked ? 1 : 0) - (wasInit ? 1 : 0));
+  const videoUrl =
+    item.video_url || DEFAULT_VIDEO_BY_ID[item.id] || FALLBACK_SHORT_VIDEO_URL;
   return `
     <button
       type="button"
       class="profile-short-tile"
       style="background: ${item.bg};"
       data-open-short="${escapeHtml(item.id)}"
+      aria-label="${escapeHtml(item.title)}"
     >
+      <video
+        class="profile-short-tile-video"
+        src="${escapeHtml(videoUrl)}#t=0.001"
+        muted
+        playsinline
+        webkit-playsinline
+        preload="metadata"
+      ></video>
       <span class="profile-short-tile-top">
         <span class="profile-short-tile-play" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="currentColor">
@@ -2384,7 +2395,6 @@ function renderShortTileHtml(item) {
         </span>
       </span>
       <span class="profile-short-tile-bottom">
-        <span class="profile-short-tile-title">${escapeHtml(item.title)}</span>
         <span class="profile-short-tile-likes">♥ ${escapeHtml(formatLikes(likeCount))}</span>
       </span>
     </button>
@@ -3679,10 +3689,7 @@ if (profileEditForm) {
       profileEditInitialName = fullName;
       profileEditInitialBio = bio;
       renderUserProfile();
-      showProfileEditMsg(t('profileUpdated'), true);
-      setTimeout(() => {
-        closeProfileEditor();
-      }, 650);
+      closeProfileEditor();
     } finally {
       updateProfileEditSaveState();
     }

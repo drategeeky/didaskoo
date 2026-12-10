@@ -177,31 +177,39 @@
 
     <!-- SHORTS FEED VIEW -->
     <div id="feed-view" hidden>
-      <!-- Top bar (desktop: search bar; mobile: hamburger + logo + loupe/Open app, expands to search bar with icon) -->
+      <!-- Top bar (desktop: search bar; mobile: logout door + logo + Open app) -->
       <header id="feed-topbar" class="topbar feed-topbar">
         <div class="topbar-side feed-topbar-left">
           <button
             type="button"
-            id="feed-menu-toggle"
-            class="menu-toggle feed-menu-toggle"
-            aria-label="Open menu"
-            aria-expanded="false"
-            aria-controls="app-sidebar"
-          >
-            <span class="menu-bar"></span>
-            <span class="menu-bar"></span>
-            <span class="menu-bar"></span>
-          </button>
-          <button
-            type="button"
-            id="mobile-search-open"
-            class="topbar-icon-btn mobile-search-open"
-            aria-label="Search"
-            title="Search"
+            id="mobile-signout-btn"
+            class="topbar-icon-btn"
+            aria-label="Sign out"
+            title="Sign out"
+            hidden
           >
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
-              <path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              <path
+                d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M16 17l5-5-5-5"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M21 12H9"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
             </svg>
           </button>
         </div>
@@ -1627,6 +1635,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js"></script>
-    <script src="script.js?v=49"></script>
+    <script src="script.js?v=50"></script>
   </body>
 </html>

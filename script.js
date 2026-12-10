@@ -634,6 +634,7 @@ const avatarCropCloseBtn = document.getElementById('avatar-crop-close');
 const avatarCropCancelBtn = document.getElementById('avatar-crop-cancel');
 const avatarCropSaveBtn = document.getElementById('avatar-crop-save');
 const signoutBtn = document.getElementById('signout-btn');
+const mobileSignoutBtn = document.getElementById('mobile-signout-btn');
 const openAppBtn = document.getElementById('open-app-btn');
 const menuToggle = document.getElementById('menu-toggle');
 const mobileMenu = document.getElementById('mobile-menu');
@@ -833,6 +834,10 @@ function applyLanguage(lang, persist = false) {
   if (signoutBtn) {
     signoutBtn.setAttribute('aria-label', t('signOut'));
     signoutBtn.title = t('signOut');
+  }
+  if (mobileSignoutBtn) {
+    mobileSignoutBtn.setAttribute('aria-label', t('signOut'));
+    mobileSignoutBtn.title = t('signOut');
   }
   document.querySelectorAll('[data-feed-tab]').forEach((btn) => {
     const tab = btn.dataset.feedTab;
@@ -3109,6 +3114,7 @@ function closeMobileSearch(shouldExitSearch = true) {
 function updateUserUI(user) {
   currentUser = user;
   if (signoutBtn) signoutBtn.hidden = !user;
+  if (mobileSignoutBtn) mobileSignoutBtn.hidden = !user;
   renderUserProfile();
 }
 
@@ -3630,6 +3636,9 @@ async function performSignOut() {
 
 if (signoutBtn) {
   signoutBtn.addEventListener('click', performSignOut);
+}
+if (mobileSignoutBtn) {
+  mobileSignoutBtn.addEventListener('click', performSignOut);
 }
 
 document.querySelectorAll('[data-settings-signout]').forEach((btn) => {
@@ -4436,6 +4445,7 @@ if (feedView) {
       const target = e.target;
       if (!target || typeof target.closest !== 'function') return;
       if (target.closest('#open-app-btn')) return;
+      if (target.closest('#mobile-signout-btn')) return;
       if (target.closest('.reel-mute-btn')) return;
       if (target.closest('[data-logo-action="feed"]')) return;
       if (

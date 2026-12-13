@@ -126,11 +126,12 @@
       <section id="about" class="info-section">
         <div class="info-inner">
           <span class="info-kicker" data-i18n="aboutKicker">About Didaskoo</span>
-          <h2 class="info-title" data-i18n="aboutTitle">Scroll smarter. Grow every minute.</h2>
+          <h2 class="info-title" data-i18n="aboutTitle">Learn the craft. Master every gesture.</h2>
           <p class="info-text" data-i18n="aboutText">
-            Didaskoo turns daily scrolling into daily growth, offering not only short instructive
-            videos, but also structured courses to master any topic in depth. Even better, everyone
-            can create and share their own knowledge with a community of curious learners.
+            Didaskoo is the platform dedicated to craftsmanship, offering short practical demos and
+            structured courses across woodworking, pottery, leathercraft, metalwork, tailoring, and
+            more. Every artisan and maker can share their craft and pass on their skills to a
+            passionate community.
           </p>
         </div>
       </section>
@@ -140,7 +141,8 @@
           <span class="info-kicker" data-i18n="downloadKicker">Download</span>
           <h2 class="info-title" data-i18n="downloadTitle">Take Didaskoo everywhere.</h2>
           <p class="info-text" data-i18n="downloadText">
-            Get Didaskoo on your phone and turn spare minutes into daily growth.
+            Get Didaskoo on your phone and discover craftsmanship demos, workshops, and courses
+            anywhere.
           </p>
           <div class="store-buttons">
             <button type="button" class="store-btn" aria-label="Download on the App Store">
@@ -242,10 +244,10 @@
               type="search"
               id="feed-search-input"
               class="feed-search-input"
-              placeholder="Search Didaskoo..."
+              placeholder="Search crafts, courses, artisans..."
               autocomplete="off"
               enterkeyhint="search"
-              aria-label="Search Didaskoo"
+              aria-label="Search crafts, courses, artisans"
             />
             <button
               type="button"
@@ -507,11 +509,11 @@
         <span id="feed-refresh-label" class="feed-refresh-label" data-i18n="refreshing">Refreshing...</span>
       </div>
 
-      <div id="feed-hashtag-filter" class="feed-hashtag-filter" aria-label="Active hashtag filters" hidden></div>
+      <div id="feed-hashtag-filter" class="feed-hashtag-filter" aria-label="Active craft filters" hidden></div>
 
-      <main id="feed" class="feed" aria-label="Self-improvement shorts"></main>
+      <main id="feed" class="feed" aria-label="Craftsmanship demos"></main>
 
-      <!-- SEARCH PANEL (3 tabs: Courses, Profiles, Hashtags) -->
+      <!-- SEARCH PANEL (3 tabs: Courses, Profiles, Crafts) -->
       <section id="search-panel" class="app-panel app-panel-top" aria-label="Search results" hidden>
         <div class="search-content">
           <div id="search-tabs" class="search-tabs" role="tablist" hidden>
@@ -543,7 +545,7 @@
               data-search-tab="hashtags"
               data-i18n="searchTabHashtags"
             >
-              Hashtags
+              Crafts
             </button>
           </div>
 
@@ -565,7 +567,7 @@
               <span class="profile-avatar-initials" data-user-avatar-initials>D</span>
             </div>
           </div>
-          <h1 id="profile-name" class="panel-title">Didaskoo Member</h1>
+          <h1 id="profile-name" class="panel-title">Didaskoo Maker</h1>
           <p id="profile-username" class="profile-handle"></p>
           <p id="profile-bio" class="profile-bio" hidden></p>
 
@@ -576,7 +578,7 @@
             </div>
             <div class="profile-stat">
               <span id="profile-shorts-count" class="profile-stat-value">0</span>
-              <span class="profile-stat-label" data-i18n="profileTabShorts">Shorts</span>
+              <span class="profile-stat-label" data-i18n="profileTabShorts">Demos</span>
             </div>
             <div class="profile-stat">
               <span id="profile-courses-count" class="profile-stat-value">0</span>
@@ -604,7 +606,7 @@
                 data-profile-section="shorts"
                 data-i18n="profileTabShorts"
               >
-                Shorts
+                Demos
               </button>
               <button
                 type="button"
@@ -633,7 +635,7 @@
                       <line x1="4" y1="12" x2="20" y2="12" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" />
                     </svg>
                   </span>
-                  <span class="create-square-label" data-i18n="postShort">Post short</span>
+                  <span class="create-square-label" data-i18n="postShort">Post demo</span>
                 </button>
                 <p id="post-short-feedback" class="create-feedback" hidden></p>
               </div>
@@ -805,7 +807,7 @@
                   class="auth-input auth-textarea"
                   rows="3"
                   maxlength="200"
-                  placeholder="Tell people a bit about yourself..."
+                  placeholder="Share your craft, workshop, or what you love making..."
                 ></textarea>
               </div>
 
@@ -863,7 +865,8 @@
           <span class="info-kicker" data-i18n="comingSoon">Coming soon</span>
           <h1 class="panel-title" data-i18n="navMessages">Messages</h1>
           <p class="panel-text" data-i18n="messagesPlaceholder">
-            Connect with fellow learners and share takeaways directly inside Didaskoo soon.
+            Connect with fellow artisans and craft enthusiasts to share tips and projects inside
+            Didaskoo soon.
           </p>
         </div>
       </section>
@@ -895,13 +898,13 @@
           </div>
           <h1 class="panel-title" data-i18n="navCourses">Courses</h1>
           <p class="panel-text" data-i18n="coursesPlaceholder">
-            You haven’t subscribed to any courses yet. Courses you subscribe to will appear here.
+            You haven’t followed any craft courses yet. Courses you follow will appear here.
           </p>
         </div>
       </section>
 
-      <!-- SAVED SHORTS PANEL -->
-      <section id="saved-panel" class="app-panel" aria-label="Saved shorts" hidden>
+      <!-- SAVED DEMOS PANEL -->
+      <section id="saved-panel" class="app-panel" aria-label="Saved demos" hidden>
         <div id="saved-page-wrap" class="courses-page" hidden>
           <h1 class="panel-title courses-page-title" data-i18n="profileTabSaved">Saved</h1>
           <div id="saved-shorts-list" class="profile-shorts-grid"></div>
@@ -919,7 +922,7 @@
             </svg>
           </div>
           <h1 class="panel-title" data-i18n="profileTabSaved">Saved</h1>
-          <p class="panel-text" data-i18n="profileSavedEmpty">No saved shorts yet.</p>
+          <p class="panel-text" data-i18n="profileSavedEmpty">No saved demos yet.</p>
         </div>
       </section>
 
@@ -958,7 +961,7 @@
           <span class="info-kicker" data-i18n="comingSoon">Coming soon</span>
           <h1 class="panel-title" data-i18n="navNotifications">Notifications</h1>
           <p class="panel-text" data-i18n="notificationsPlaceholder">
-            You’re all caught up. Updates on new shorts, courses, and replies will appear here.
+            You’re all caught up. Updates on new craft demos, courses, and replies will appear here.
           </p>
         </div>
       </section>
@@ -1612,7 +1615,8 @@
           Open in app
         </h2>
         <p class="open-in-app-text" data-i18n="openInAppText">
-          Open the Didaskoo app to like, comment, explore courses, and unlock the full experience.
+          Open the Didaskoo app to like, comment, explore craftsmanship courses, and unlock the full
+          experience.
         </p>
         <button
           type="button"
@@ -1696,6 +1700,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../supabase-config.js"></script>
-    <script src="../script.js?v=54"></script>
+    <script src="../script.js?v=56"></script>
   </body>
 </html>

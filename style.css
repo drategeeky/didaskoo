@@ -487,32 +487,35 @@ body.landing-page {
 }
 
 .download-feedback {
-  margin: 0;
-  padding: 9px 18px;
+  position: fixed;
+  left: 50%;
+  bottom: max(28px, calc(env(safe-area-inset-bottom) + 18px));
+  z-index: 300;
+  max-width: calc(100vw - 32px);
+  transform: translateX(-50%) translateY(16px);
+  padding: 12px 22px;
   border-radius: 999px;
-  background: rgba(111, 81, 237, 0.08);
-  border: 1px solid rgba(111, 81, 237, 0.2);
+  background: rgba(23, 21, 42, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #ffffff;
   font-family: var(--font-heading);
-  font-size: 13.5px;
-  font-weight: 800;
-  color: var(--violet);
+  font-size: 14px;
+  font-weight: 700;
   text-align: center;
-  animation: downloadFeedbackIn 0.22s ease;
+  box-shadow: 0 12px 30px rgba(23, 21, 42, 0.3);
+  backdrop-filter: blur(10px);
+  opacity: 0;
+  transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.download-feedback.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
 }
 
 .download-feedback[hidden] {
   display: none;
-}
-
-@keyframes downloadFeedbackIn {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 .site-footer {

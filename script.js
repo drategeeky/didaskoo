@@ -4414,13 +4414,35 @@ if (feedHashtagFilterEl) {
   });
 }
 
+let downloadFeedbackTimer = null;
+let downloadFeedbackHideTimer = null;
+
 function showDownloadComingSoon() {
   if (!downloadFeedback) return;
+  if (downloadFeedbackTimer) {
+    clearTimeout(downloadFeedbackTimer);
+    downloadFeedbackTimer = null;
+  }
+  if (downloadFeedbackHideTimer) {
+    clearTimeout(downloadFeedbackHideTimer);
+    downloadFeedbackHideTimer = null;
+  }
+
   downloadFeedback.textContent = t('appComingSoon');
   downloadFeedback.hidden = false;
-  downloadFeedback.style.animation = 'none';
   void downloadFeedback.offsetWidth;
-  downloadFeedback.style.animation = '';
+  downloadFeedback.classList.add('is-visible');
+
+  downloadFeedbackTimer = setTimeout(() => {
+    downloadFeedbackTimer = null;
+    downloadFeedback.classList.remove('is-visible');
+    downloadFeedbackHideTimer = setTimeout(() => {
+      downloadFeedbackHideTimer = null;
+      if (!downloadFeedback.classList.contains('is-visible')) {
+        downloadFeedback.hidden = true;
+      }
+    }, 260);
+  }, 2600);
 }
 
 function redirectToApp() {

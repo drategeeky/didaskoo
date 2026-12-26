@@ -21,6 +21,7 @@ const I18N = {
       'Get Didaskoo on your phone and discover fashion trade demos, ateliers, and courses anywhere.',
     iosSub: 'Download on the',
     androidSub: 'Get it on',
+    appComingSoon: 'The Didaskoo app will be available soon!',
     copyright: '© 2026 Didaskoo. All rights reserved.',
     signOut: 'Sign out',
     signOutConfirmTitle: 'Sign out?',
@@ -175,6 +176,7 @@ const I18N = {
       'Installez Didaskoo sur votre téléphone et découvrez des démos des métiers de la mode, des techniques d’atelier et des cours partout avec vous.',
     iosSub: 'Télécharger dans l’',
     androidSub: 'Disponible sur',
+    appComingSoon: 'L’application Didaskoo sera bientôt disponible !',
     copyright: '© 2026 Didaskoo. Tous droits réservés.',
     signOut: 'Déconnexion',
     signOutConfirmTitle: 'Se déconnecter ?',
@@ -645,6 +647,7 @@ const avatarCropSaveBtn = document.getElementById('avatar-crop-save');
 const signoutBtn = document.getElementById('signout-btn');
 const mobileSignoutBtn = document.getElementById('mobile-signout-btn');
 const openAppBtn = document.getElementById('open-app-btn');
+const downloadFeedback = document.getElementById('download-feedback');
 const menuToggle = document.getElementById('menu-toggle');
 const mobileMenu = document.getElementById('mobile-menu');
 
@@ -4411,6 +4414,15 @@ if (feedHashtagFilterEl) {
   });
 }
 
+function showDownloadComingSoon() {
+  if (!downloadFeedback) return;
+  downloadFeedback.textContent = t('appComingSoon');
+  downloadFeedback.hidden = false;
+  downloadFeedback.style.animation = 'none';
+  void downloadFeedback.offsetWidth;
+  downloadFeedback.style.animation = '';
+}
+
 function redirectToApp() {
   const ua = navigator.userAgent || '';
   const isIOS = /iPhone|iPad|iPod/i.test(ua);
@@ -4431,6 +4443,7 @@ function redirectToApp() {
     if (downloadSection) {
       downloadSection.scrollIntoView({ behavior: 'smooth' });
     }
+    showDownloadComingSoon();
   };
 
   if (!APP_REDIRECT_CONFIG.deepLink) {
@@ -4465,6 +4478,23 @@ function redirectToApp() {
 if (openAppBtn) {
   openAppBtn.addEventListener('click', redirectToApp);
 }
+
+document.querySelectorAll('.store-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const store = btn.dataset.store;
+    const storeUrl =
+      store === 'ios'
+        ? APP_REDIRECT_CONFIG.iosStoreUrl
+        : store === 'android'
+          ? APP_REDIRECT_CONFIG.androidStoreUrl
+          : '';
+    if (storeUrl) {
+      window.location.href = storeUrl;
+      return;
+    }
+    showDownloadComingSoon();
+  });
+});
 
 if (openInAppModal) {
   openInAppModal.addEventListener('click', (e) => {

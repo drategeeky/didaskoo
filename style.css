@@ -342,6 +342,39 @@ body.landing-page {
   background: transparent;
 }
 
+#about {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: clamp(520px, 50vw, 750px);
+  background-color: #ffffff;
+  background-image: url('assets/about_background.jpeg');
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: min(100%, 1480px) auto;
+}
+
+#about .info-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 560px;
+}
+
+@media (max-width: 1180px) {
+  #about::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      ellipse at center,
+      rgba(255, 255, 255, 0.92) 32%,
+      rgba(255, 255, 255, 0.45) 100%
+    );
+    pointer-events: none;
+  }
+}
+
 .info-inner {
   max-width: 680px;
   margin: 0 auto;
@@ -4116,6 +4149,20 @@ body.signout-modal-active #feed-view {
   .landing-actions .btn {
     flex: none;
     width: 100%;
+  }
+
+  #about {
+    min-height: 0;
+    padding: 96px 24px;
+    background-size: 100% auto;
+  }
+
+  #about::before {
+    background: radial-gradient(
+      ellipse at center,
+      rgba(255, 255, 255, 0.9) 40%,
+      rgba(255, 255, 255, 0.68) 100%
+    );
   }
 }
 
